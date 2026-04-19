@@ -381,3 +381,14 @@ Diese Artefakte dienen der Nachvollziehbarkeit der Experimente und der Ergebnisa
 - Einige Bestandteile des Repositories dienen primär der Dokumentation und Auswertung der Arbeit.
 
 ---
+
+## Lizenz und Nutzungshinweise
+Der Quellcode in diesem Repository ist unter der MIT-Lizenz lizenziert. Weitere Details hierzu sind der Datei LICENSE zu entnehmen. Das Projekt entstand im Rahmen einer wissenschaftlichen Masterarbeit und ist primär für experimentelle sowie evaluative Zwecke konzipiert.
+
+Es wird ausdrücklich darauf hingewiesen, dass sich die MIT-Lizenz ausschließlich auf den hier entwickelten Quellcode bezieht. Bei einer Weiterverwendung, Modifikation oder Überführung des Systems in einen produktiven Kontext obliegt es der anwendenden Person, folgende Aspekte eigenverantwortlich zu prüfen:
+
+- Datensätze: Die Lizenzen und rechtlichen Rahmenbedingungen der zugrunde liegenden Rohdaten (Berliner Verkehrsunfallstatistik).
+
+- Modellanbieter: Die spezifischen Nutzungsbedingungen (Terms of Service) und Datenverarbeitungsrichtlinien der integrierten LLM-Provider (z. B. OpenAI, Google).
+
+- Produktivbetrieb: Die Einhaltung geltender Datenschutz- und Sicherheitsanforderungen, da das System im akademischen Kontext als Proof of Concept (PoC) entwickelt wurde.
