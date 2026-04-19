@@ -1,0 +1,103 @@
+\subsection{Experiment 1 - Frage 25 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp1_q25_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 8.97 s \\
+\textbf{Frage Nr.:} & 25 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH exact_duplicates AS (
+  SELECT 
+    COUNT(*) AS row_count,
+    COUNT(DISTINCT COALESCE("﻿OBJECTID", -1) || '|' || COALESCE(LAND, -1) || '|' || COALESCE(BEZ, -1) || '|' || COALESCE(LOR_AB_2021, -1) || '|' || COALESCE(UJAHR, -1) || '|' || COALESCE(UMONAT, -1) || '|' || COALESCE(USTUNDE, -1) || '|' || COALESCE(UWOCHENTAG, -1) || '|' || COALESCE(UKATEGORIE, -1) || '|' || COALESCE(UART, -1) || '|' || COALESCE(UTYP1, -1) || '|' || COALESCE(ULICHTVERH, -1) || '|' || COALESCE(ISTRAD, -1) || '|' || COALESCE(ISTPKW, -1) || '|' || COALESCE(ISTFUSS, -1) || '|' || COALESCE(ISTKRAD, -1) || '|' || COALESCE(ISTGKFZ, -1) || '|' || COALESCE(ISTSONSTIGE, -1) || '|' || COALESCE(USTRZUSTAND, -1) || '|' || COALESCE(LINREFX, -1) || '|' || COALESCE(LINREFY, -1) || '|' || COALESCE(XGCSWGS84, -1) || '|' || COALESCE(YGCSWGS84, -1)) AS distinct_rows
+  FROM accidents
+), potential_duplicates AS (
+  SELECT 
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    BEZ,
+    UTYP1,
+    LINREFX,
+    LINREFY,
+    COUNT(*) AS duplicate_count
+  FROM accidents
+  GROUP BY UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY
+  HAVING COUNT(*) > 1
+)
+SELECT 
+  'exact_duplicates' AS check_type,
+  CASE WHEN row_count > distinct_rows THEN row_count - distinct_rows ELSE 0 END AS duplicate_rows,
+  row_count,
+  distinct_rows,
+  NULL AS UJAHR,
+  NULL AS UMONAT,
+  NULL AS USTUNDE,
+  NULL AS BEZ,
+  NULL AS UTYP1,
+  NULL AS LINREFX,
+  NULL AS LINREFY,
+  NULL AS duplicate_count
+FROM exact_duplicates
+UNION ALL
+SELECT 
+  'potential_duplicates' AS check_type,
+  duplicate_count - 1 AS duplicate_rows,
+  NULL AS row_count,
+  NULL AS distinct_rows,
+  UJAHR,
+  UMONAT,
+  USTUNDE,
+  BEZ,
+  UTYP1,
+  LINREFX,
+  LINREFY,
+  duplicate_count
+FROM potential_duplicates
+ORDER BY check_type, duplicate_rows DESC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ja. Es gibt **keine vollständig identischen Datenzeilen** im Datensatz: **0 Dubletten** bei **23.077 Zeilen** insgesamt.
+
+Bei der Prüfung auf **potenzielle Dubletten** anhand gleicher Werte für **Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten** wurden **3 doppelte Datensätze** gefunden, jeweils mit **2 identischen Vorkommen**:
+
+- **2020 | 07 | 16 Uhr | Bezirk 2 | Unfalltyp 3 | LINREFX 8014682864 | LINREFY 5827265489**
+- **2020 | 08 | 19 Uhr | Bezirk 4 | Unfalltyp 2 | LINREFX 793340975 | LINREFY 5829718481**
+- **2021 | 06 | 06 Uhr | Bezirk 7 | Unfalltyp 6 | LINREFX 7985188065 | LINREFY 5822085263**
+
+\clearpage

@@ -1,0 +1,130 @@
+\subsection{Experiment 2 - Frage 24 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q24_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 8.84 s \\
+\textbf{Frage Nr.:} & 24 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse zur Anzahl fehlender Werte im Datensatz und den betroffenen Merkmalen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: False \\
+        6 & \texttt{agent\_refusal} & - \\
+\end{longtable}
+
+\subsubsection*{2. Fehlgeschlagene Validierungen (Self-Correction)}
+\textbf{Fehlgeschlagenes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH missing_counts AS (
+  SELECT 'OBJECTID' AS merkmal, SUM(CASE WHEN "﻿OBJECTID" IS NULL THEN 1 ELSE 0 END) AS fehlende_werte FROM accidents
+  UNION ALL SELECT 'LAND', SUM(CASE WHEN LAND IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'BEZ', SUM(CASE WHEN BEZ IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'LOR_AB_2021', SUM(CASE WHEN LOR_AB_2021 IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UJAHR', SUM(CASE WHEN UJAHR IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UMONAT', SUM(CASE WHEN UMONAT IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'USTUNDE', SUM(CASE WHEN USTUNDE IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UWOCHENTAG', SUM(CASE WHEN UWOCHENTAG IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UKATEGORIE', SUM(CASE WHEN UKATEGORIE IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UART', SUM(CASE WHEN UART IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UTYP1', SUM(CASE WHEN UTYP1 IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ULICHTVERH', SUM(CASE WHEN ULICHTVERH IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTRAD', SUM(CASE WHEN ISTRAD IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTPKW', SUM(CASE WHEN ISTPKW IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTFUSS', SUM(CASE WHEN ISTFUSS IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTKRAD', SUM(CASE WHEN ISTKRAD IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTGKFZ', SUM(CASE WHEN ISTGKFZ IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTSONSTIGE', SUM(CASE WHEN ISTSONSTIGE IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'USTRZUSTAND', SUM(CASE WHEN USTRZUSTAND IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'LINREFX', SUM(CASE WHEN LINREFX IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'LINREFY', SUM(CASE WHEN LINREFY IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'XGCSWGS84', SUM(CASE WHEN XGCSWGS84 IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'YGCSWGS84', SUM(CASE WHEN YGCSWGS84 IS NULL THEN 1 ELSE 0 END) FROM accidents
+), summary AS (
+  SELECT COUNT(*) AS gesamtzeilen,
+         SUM(CASE WHEN "﻿OBJECTID" IS NULL OR LAND IS NULL OR BEZ IS NULL OR LOR_AB_2021 IS NULL OR UJAHR IS NULL OR UMONAT IS NULL OR USTUNDE IS NULL OR UWOCHENTAG IS NULL OR UKATEGORIE IS NULL OR UART IS NULL OR UTYP1 IS NULL OR ULICHTVERH IS NULL OR ISTRAD IS NULL OR ISTPKW IS NULL OR ISTFUSS IS NULL OR ISTKRAD IS NULL OR ISTGKFZ IS NULL OR ISTSONSTIGE IS NULL OR USTRZUSTAND IS NULL OR LINREFX IS NULL OR LINREFY IS NULL OR XGCSWGS84 IS NULL OR YGCSWGS84 IS NULL THEN 1 ELSE 0 END) AS zeilen_mit_mindestens_einem_fehler
+  FROM accidents
+)
+SELECT merkmal, fehlende_werte
+FROM missing_counts
+WHERE fehlende_werte > 0
+UNION ALL
+SELECT '___SUMMARY___' AS merkmal, gesamtzeilen AS fehlende_werte
+FROM summary
+UNION ALL
+SELECT '___ROWS_WITH_ANY_MISSING___' AS merkmal, zeilen_mit_mindestens_einem_fehler AS fehlende_werte
+FROM summary
+ORDER BY CASE WHEN merkmal LIKE '___%' THEN 1 ELSE 0 END, fehlende_werte DESC, merkmal;
+\end{lstlisting}
+\textbf{Feedback:} \textit{SQL Error: Execution failed on sql 'WITH missing\_counts AS (
+  SELECT 'OBJECTID' AS merkmal, SUM(CASE WHEN ﻿OBJECTID IS NULL THEN 1 ELSE 0 END) AS fehlende\_werte FROM accidents
+  UNION ALL SELECT 'LAND', SUM(CASE WHEN LAND IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'BEZ', SUM(CASE WHEN BEZ IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'LOR\_AB\_2021', SUM(CASE WHEN LOR\_AB\_2021 IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UJAHR', SUM(CASE WHEN UJAHR IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UMONAT', SUM(CASE WHEN UMONAT IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'USTUNDE', SUM(CASE WHEN USTUNDE IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UWOCHENTAG', SUM(CASE WHEN UWOCHENTAG IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UKATEGORIE', SUM(CASE WHEN UKATEGORIE IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UART', SUM(CASE WHEN UART IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UTYP1', SUM(CASE WHEN UTYP1 IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ULICHTVERH', SUM(CASE WHEN ULICHTVERH IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTRAD', SUM(CASE WHEN ISTRAD IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTPKW', SUM(CASE WHEN ISTPKW IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTFUSS', SUM(CASE WHEN ISTFUSS IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTKRAD', SUM(CASE WHEN ISTKRAD IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTGKFZ', SUM(CASE WHEN ISTGKFZ IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTSONSTIGE', SUM(CASE WHEN ISTSONSTIGE IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'USTRZUSTAND', SUM(CASE WHEN USTRZUSTAND IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'LINREFX', SUM(CASE WHEN LINREFX IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'LINREFY', SUM(CASE WHEN LINREFY IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'XGCSWGS84', SUM(CASE WHEN XGCSWGS84 IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'YGCSWGS84', SUM(CASE WHEN YGCSWGS84 IS NULL THEN 1 ELSE 0 END) FROM accidents
+), summary AS (
+  SELECT COUNT(*) AS gesamtzeilen,
+         SUM(CASE WHEN ﻿OBJECTID IS NULL OR LAND IS NULL OR BEZ IS NULL OR LOR\_AB\_2021 IS NULL OR UJAHR IS NULL OR UMONAT IS NULL OR USTUNDE IS NULL OR UWOCHENTAG IS NULL OR UKATEGORIE IS NULL OR UART IS NULL OR UTYP1 IS NULL OR ULICHTVERH IS NULL OR ISTRAD IS NULL OR ISTPKW IS NULL OR ISTFUSS IS NULL OR ISTKRAD IS NULL OR ISTGKFZ IS NULL OR ISTSONSTIGE IS NULL OR USTRZUSTAND IS NULL OR LINREFX IS NULL OR LINREFY IS NULL OR XGCSWGS84 IS NULL OR YGCSWGS84 IS NULL THEN 1 ELSE 0 END) AS zeilen\_mit\_mindestens\_einem\_fehler
+  FROM accidents
+)
+SELECT merkmal, fehlende\_werte
+FROM missing\_counts
+WHERE fehlende\_werte > 0
+UNION ALL
+SELECT '\_\_\_SUMMARY\_\_\_' AS merkmal, gesamtzeilen AS fehlende\_werte
+FROM summary
+UNION ALL
+SELECT '\_\_\_ROWS\_WITH\_ANY\_MISSING\_\_\_' AS merkmal, zeilen\_mit\_mindestens\_einem\_fehler AS fehlende\_werte
+FROM summary
+ORDER BY CASE WHEN merkmal LIKE '\_\_\_\%' THEN 1 ELSE 0 END, fehlende\_werte DESC, merkmal;': 1st ORDER BY term does not match any column in the result set}
+\vspace{1em}
+
+
+\subsubsection*{3. Finale Generierte Artefakte}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ich kann diese Frage leider nicht beantworten. Grund: Die Anzahl fehlender Werte und die betroffenen Merkmale lassen sich direkt aus dem vorhandenen Datensatz berechnen; eine kurze Interpretation kann anschließend mit Python formuliert werden.
+
+\clearpage

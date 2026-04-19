@@ -1,0 +1,16 @@
+experiment;dimension;mean;median;std;n
+Experiment 1;analyse;1.724;2.0;0.74;105
+Experiment 1;kontextkonsistenz;1.556;2.0;0.882;9
+Experiment 1;semantik;2.552;3.0;0.843;105
+Experiment 1;technik;1.981;2.0;0.195;105
+Experiment 1;visualisierungsqualitaet;1.333;1.0;0.724;15
+Experiment 2;analyse;2.143;2.0;0.871;105
+Experiment 2;kontextkonsistenz;1.778;2.0;0.441;9
+Experiment 2;semantik;2.495;3.0;0.878;105
+Experiment 2;technik;1.971;2.0;0.167;105
+Experiment 2;visualisierungsqualitaet;1.467;2.0;0.743;15
+Experiment 3;analyse;1.752;2.0;0.676;105
+Experiment 3;kontextkonsistenz;2.0;2.0;0.0;9
+Experiment 3;semantik;2.543;3.0;0.797;105
+Experiment 3;technik;1.952;2.0;0.29;105
+Experiment 3;visualisierungsqualitaet;1.533;2.0;0.516;15

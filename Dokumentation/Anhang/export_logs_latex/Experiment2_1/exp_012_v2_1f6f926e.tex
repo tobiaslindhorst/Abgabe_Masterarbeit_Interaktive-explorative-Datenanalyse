@@ -1,0 +1,70 @@
+\subsection{Experiment 2 - Frage 12 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q12_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.33 s \\
+\textbf{Frage Nr.:} & 12 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte benenne den Unfalltyp sprechend} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie lautet die sprechende Bezeichnung des häufigsten Unfalltyps nach UTYP1 bei Unfällen mit beteiligten Radfahrern?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH bike_accidents AS (
+  SELECT UTYP1
+  FROM accidents
+  WHERE ISTRAD = 1
+), type_counts AS (
+  SELECT UTYP1, COUNT(*) AS cnt
+  FROM bike_accidents
+  GROUP BY UTYP1
+)
+SELECT CASE UTYP1
+  WHEN 1 THEN 'Fahrunfall'
+  WHEN 2 THEN 'Abbiegeunfall'
+  WHEN 3 THEN 'Einbiegen/Kreuzen'
+  WHEN 4 THEN 'Überschreiten'
+  WHEN 5 THEN 'Ruhender Verkehr'
+  WHEN 6 THEN 'Längsverkehr'
+  WHEN 7 THEN 'Sonstiges'
+END AS Unfalltyp,
+cnt AS Anzahl
+FROM type_counts
+ORDER BY cnt DESC
+LIMIT 1;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Der häufigste Unfalltyp bei Unfällen mit beteiligten Radfahrern ist der Abbiegeunfall (2.934 Fälle).
+
+\clearpage

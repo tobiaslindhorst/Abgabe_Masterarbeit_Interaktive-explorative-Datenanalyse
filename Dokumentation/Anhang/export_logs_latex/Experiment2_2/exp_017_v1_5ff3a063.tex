@@ -1,0 +1,62 @@
+\subsection{Experiment 2 - Frage 17 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q17_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 4.16 s \\
+\textbf{Frage Nr.:} & 17 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Welche fünf Lebensweltlich orientierten Räume nach LOR\_ab\_2021 weisen die höchsten Unfallzahlen auf?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Welche fünf Lebensweltlich orientierten Räume nach LOR\_ab\_2021 weisen die höchsten Unfallzahlen auf?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  LOR_AB_2021,
+  COUNT(*) AS unfallzahl
+FROM accidents
+WHERE LOR_AB_2021 IS NOT NULL
+GROUP BY LOR_AB_2021
+ORDER BY unfallzahl DESC
+LIMIT 5;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die fünf Lebensweltlich orientierten Räume (LOR\_ab\_2021) mit den höchsten Unfallzahlen sind:
+
+1. 1100310.0 – 307 Unfälle
+2. 1100102.0 – 204 Unfälle
+3. 1300836.0 – 189 Unfälle
+4. 4100101.0 – 184 Unfälle
+5. 1100309.0 – 169 Unfälle
+
+\clearpage

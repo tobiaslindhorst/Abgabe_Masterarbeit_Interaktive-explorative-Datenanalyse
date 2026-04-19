@@ -1,0 +1,202 @@
+\subsection{Experiment 1 - Frage 23 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp1_q23_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 18.46 s \\
+\textbf{Frage Nr.:} & 23 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. } \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. }
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UKATEGORIE,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    BEZ,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE
+  FROM accidents
+  WHERE UKATEGORIE IN (1, 2, 3)
+)
+SELECT *
+FROM base
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.stats import chi2_contingency, spearmanr
+
+# Zielvariable
+outcome = 'UKATEGORIE'
+
+# Hilfsfunktion: Cramér's V für kategoriale Merkmale
+def cramers_v(x, y):
+    ct = pd.crosstab(x, y)
+    if ct.shape[0] < 2 or ct.shape[1] < 2:
+        return np.nan
+    chi2 = chi2_contingency(ct)[0]
+    n = ct.to_numpy().sum()
+    r, k = ct.shape
+    phi2 = chi2 / n
+    # Bias-Korrektur
+    phi2corr = max(0, phi2 - ((k - 1) * (r - 1)) / (n - 1))
+    rcorr = r - ((r - 1) ** 2) / (n - 1)
+    kcorr = k - ((k - 1) ** 2) / (n - 1)
+    denom = min((kcorr - 1), (rcorr - 1))
+    if denom <= 0:
+        return np.nan
+    return np.sqrt(phi2corr / denom)
+
+# Merkmale in Gruppen
+binary_cols = [c for c in df.columns if c != outcome and df[c].nunique(dropna=True) <= 2]
+cat_cols = [c for c in df.columns if c != outcome and c not in binary_cols]
+
+# 1) Zusammenhang für kategoriale Merkmale mit UKATEGORIE
+cat_assoc = []
+for col in cat_cols:
+    v = cramers_v(df[col], df[outcome])
+    cat_assoc.append((col, v))
+cat_assoc_df = pd.DataFrame(cat_assoc, columns=['Merkmal', 'Cramers_V']).sort_values('Cramers_V', ascending=False)
+
+# 2) Zusammenhang für binäre Merkmale mit UKATEGORIE: Mittelwert von UKATEGORIE je Ausprägung + Differenz
+bin_assoc = []
+for col in binary_cols:
+    grp = df.groupby(col)[outcome].agg(['mean', 'count'])
+    if grp.shape[0] == 2:
+        diff = abs(grp.loc[1, 'mean'] - grp.loc[0, 'mean'])
+    else:
+        diff = np.nan
+    bin_assoc.append((col, diff, grp['mean'].to_dict(), grp['count'].to_dict()))
+bin_assoc_df = pd.DataFrame(bin_assoc, columns=['Merkmal', 'Mean_Diff_UKATEGORIE', 'Means', 'Counts']).sort_values('Mean_Diff_UKATEGORIE', ascending=False)
+
+# 3) Ordinale/numerische Merkmale: Spearman-Korrelation mit UKATEGORIE
+num_cols = [c for c in df.columns if c != outcome]
+spear = []
+for col in num_cols:
+    rho, p = spearmanr(df[col], df[outcome])
+    spear.append((col, rho, p))
+spear_df = pd.DataFrame(spear, columns=['Merkmal', 'Spearman_rho', 'p_value']).sort_values('Spearman_rho', key=lambda s: s.abs(), ascending=False)
+
+# Ausgabe: Top-Zusammenhänge
+print('Top kategoriale Merkmale nach Cramér\'s V mit UKATEGORIE:')
+print(cat_assoc_df.head(10).to_string(index=False))
+print('\nTop binäre Merkmale nach absoluter Mittelwertdifferenz von UKATEGORIE:')
+print(bin_assoc_df.head(10)[['Merkmal', 'Mean_Diff_UKATEGORIE']].to_string(index=False))
+print('\nTop Merkmale nach absoluter Spearman-Korrelation mit UKATEGORIE:')
+print(spear_df.head(10).to_string(index=False))
+
+# Visualisierung: Top 10 nach Cramér's V und Top 10 nach |Spearman|
+fig, axes = plt.subplots(1, 2, figsize=(16, 6))
+
+plot1 = cat_assoc_df.head(10).sort_values('Cramers_V')
+axes[0].barh(plot1['Merkmal'], plot1['Cramers_V'], color='steelblue')
+axes[0].set_title("Top kategoriale Merkmale vs. Unfallschwere (Cramér's V)")
+axes[0].set_xlabel("Cramér's V")
+axes[0].set_ylabel("Merkmal")
+
+plot2 = spear_df[spear_df['Merkmal'] != outcome].copy()
+plot2['abs_rho'] = plot2['Spearman_rho'].abs()
+plot2 = plot2.head(10).sort_values('abs_rho')
+axes[1].barh(plot2['Merkmal'], plot2['abs_rho'], color='darkorange')
+axes[1].set_title("Top Merkmale vs. Unfallschwere (|Spearman-rho|)")
+axes[1].set_xlabel("|Spearman-rho|")
+axes[1].set_ylabel("Merkmal")
+
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Deskriptiv zeigen sich die stärksten Zusammenhänge mit der Unfallschwere (UKATEGORIE) bei folgenden Merkmalen:
+
+**Kategoriale Merkmale (Cramér's V):**
+- **UART**: 0,139
+- **UTYP1**: 0,127
+- **USTUNDE**: 0,073
+- **UMONAT**: 0,038
+- **ULICHTVERH**: 0,035
+- **BEZ**: 0,033
+- **USTRZUSTAND**: 0,031
+- **UWOCHENTAG**: 0,000
+
+**Binäre Merkmale (absolute Mittelwertdifferenz):**
+- **ISTFUSS**: 0,128
+- **ISTPKW**: 0,121
+- **ISTKRAD**: 0,082
+- **ISTGKFZ**: 0,071
+- **ISTRAD**: 0,005
+- **ISTSONSTIGE**: 0,002
+
+**Spearman-Korrelation mit UKATEGORIE:**
+- **ISTPKW**: 0,120
+- **UTYP1**: 0,112
+- **ISTFUSS**: -0,108
+- **UART**: -0,083
+- **ISTKRAD**: -0,077
+- **ULICHTVERH**: -0,054
+- **BEZ**: -0,053
+- **UMONAT**: 0,051
+- **ISTGKFZ**: -0,038
+- **USTUNDE**: -0,010
+
+**Kurzfazit:**
+Am stärksten hängen **UART**, **UTYP1** und bei den binären Merkmalen **ISTFUSS** sowie **ISTPKW** mit der Unfallschwere zusammen. Insgesamt sind die Zusammenhänge jedoch eher **schwach bis moderat**. Die generierte Grafik bestätigt dieses Muster.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment1_3/images/fig_dcc23c40-b379-4ce4-bb51-fb3a1f42e379_1776346031_v1.png}
+    \caption[]{Visualisierung Experiment 1 - Frage 23 - Durchlauf 3 (Versuch 1)}
+    \label{fig:exp1_q23_run3_att1}
+\end{figure}
+
+\clearpage

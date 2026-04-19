@@ -1,0 +1,106 @@
+\subsection{Experiment 2 - Frage 32 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q32_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 9.28 s \\
+\textbf{Frage Nr.:} & 32 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Visualisiere die Unfallschwere pro Bezirk als gestapeltes Balkendiagramm. Welcher Bezirk weist relativ den höchsten Anteil schwerer Unfälle auf?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Visualisiere die Unfallschwere pro Bezirk als gestapeltes Balkendiagramm. Welcher Bezirk weist relativ den höchsten Anteil schwerer Unfälle auf?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH district_counts AS (
+  SELECT
+    BEZ,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents,
+    COUNT(*) AS total_accidents
+  FROM accidents
+  WHERE BEZ IS NOT NULL
+  GROUP BY BEZ
+)
+SELECT
+  BEZ,
+  severe_accidents,
+  total_accidents,
+  ROUND(1.0 * severe_accidents / NULLIF(total_accidents, 0), 4) AS severe_share
+FROM district_counts
+ORDER BY severe_share DESC, severe_accidents DESC;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# Sicherstellen, dass nach BEZ sortiert wird für eine saubere Darstellung
+plot_df = df.sort_values('BEZ').copy()
+
+# Gestapeltes Balkendiagramm: schwere Unfälle vs. restliche Unfälle
+plot_df['non_severe_accidents'] = plot_df['total_accidents'] - plot_df['severe_accidents']
+
+ax = plot_df.plot(
+    kind='bar',
+    x='BEZ',
+    y=['severe_accidents', 'non_severe_accidents'],
+    stacked=True,
+    figsize=(10, 6),
+    color=['#d62728', '#1f77b4']
+)
+
+ax.set_title('Unfallschwere pro Bezirk')
+ax.set_xlabel('Bezirk (BEZ)')
+ax.set_ylabel('Anzahl Unfälle')
+ax.legend(['Schwere Unfälle', 'Nicht-schwere Unfälle'], title='Unfalltyp')
+plt.tight_layout()
+
+# Bezirk mit dem höchsten relativen Anteil schwerer Unfälle
+max_row = df.loc[df['severe_share'].idxmax()]
+print(f"Bezirk mit dem höchsten relativen Anteil schwerer Unfälle: BEZ {int(max_row['BEZ'])} (Anteil: {max_row['severe_share']:.2%})")
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Der Bezirk mit dem höchsten relativen Anteil schwerer Unfälle ist **BEZ 5** mit **20,87 \%**. Die Grafik zeigt die Unfallschwere pro Bezirk als gestapeltes Balkendiagramm.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_2/images/fig_a514efd3-40f1-4f97-9d3e-32c37d7fcbd5_1776483255_v1.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 32 - Durchlauf 2 (Versuch 1)}
+    \label{fig:exp2_q32_run2_att1}
+\end{figure}
+
+\clearpage

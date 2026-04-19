@@ -1,0 +1,111 @@
+\subsection{Experiment 2 - Frage 33 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q33_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 8.41 s \\
+\textbf{Frage Nr.:} & 33 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gebe die Bezeichnungen der Lichtverhältnisse verständlich aus und verwende diese bei der Achsenbezeichnung} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gebe die Bezeichnungen der Lichtverhältnisse verständlich aus und verwende diese bei der Achsenbezeichnung in der Visualisierung der Verteilung der Unfallstunden nach Lichtverhältnissen als Heatmap oder gruppiertes Balkendiagramm.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH light_labels AS (
+  SELECT
+    USTUNDE,
+    CASE ULICHTVERH
+      WHEN 0 THEN 'Tageslicht'
+      WHEN 1 THEN 'Dämmerung'
+      WHEN 2 THEN 'Dunkelheit'
+      ELSE 'Unbekannt'
+    END AS Lichtverhaeltnis
+  FROM accidents
+  WHERE ULICHTVERH IN (0, 1, 2)
+)
+SELECT
+  USTUNDE AS Unfallstunde,
+  Lichtverhaeltnis,
+  COUNT(*) AS Anzahl_Unfaelle
+FROM light_labels
+GROUP BY USTUNDE, Lichtverhaeltnis
+ORDER BY Unfallstunde, Lichtverhaeltnis;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Verständliche Bezeichnungen für Lichtverhältnisse
+licht_map = {
+    'Dunkelheit': 'Dunkelheit',
+    'Tageslicht': 'Tageslicht',
+    'Dämmerung': 'Dämmerung'
+}
+
+# Nur vorhandene Spalten nutzen
+plot_df = df.copy()
+plot_df['Lichtverhaeltnis_lesbar'] = plot_df['Lichtverhaeltnis'].map(licht_map).fillna(plot_df['Lichtverhaeltnis'])
+
+# Pivot für Heatmap: Unfallstunde x Lichtverhältnis
+pivot = plot_df.pivot_table(
+    index='Unfallstunde',
+    columns='Lichtverhaeltnis_lesbar',
+    values='Anzahl_Unfaelle',
+    aggfunc='sum',
+    fill_value=0
+)
+
+plt.figure(figsize=(12, 8))
+sns.heatmap(pivot, cmap='YlOrRd', linewidths=0.3, linecolor='white')
+plt.title('Verteilung der Unfallstunden nach Lichtverhältnissen')
+plt.xlabel('Lichtverhältnisse')
+plt.ylabel('Unfallstunde')
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Lichtverhältnisse wurden verständlich bezeichnet und in der Achsenbeschriftung der Visualisierung entsprechend verwendet. Die Grafik zeigt die Verteilung der Unfallstunden nach Lichtverhältnissen.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_2/images/fig_87abac20-5510-4b60-a6ae-e4b8363ab074_1776483977_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 33 - Durchlauf 2 (Versuch 2)}
+    \label{fig:exp2_q33_run2_att2}
+\end{figure}
+
+\clearpage

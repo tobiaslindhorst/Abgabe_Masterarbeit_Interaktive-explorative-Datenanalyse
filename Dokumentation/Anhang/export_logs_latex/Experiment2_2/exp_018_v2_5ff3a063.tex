@@ -1,0 +1,61 @@
+\subsection{Experiment 2 - Frage 18 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q18_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.45 s \\
+\textbf{Frage Nr.:} & 18 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gebe nur die 5 LOR mit den höchsten Unfallszahlen aus} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gib nur die 5 LOR\_ab\_2021 mit den höchsten Unfallzahlen im Jahr 2021 aus.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT LOR_AB_2021, COUNT(*) AS unfallzahl
+FROM accidents
+WHERE UJAHR = 2021
+  AND LOR_AB_2021 IS NOT NULL
+GROUP BY LOR_AB_2021
+ORDER BY unfallzahl DESC
+LIMIT 5;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die 5 LOR\_ab\_2021 mit den höchsten Unfallszahlen im Jahr 2021 sind:
+
+1. 1100310.0 – 169 Unfälle
+2. 1100102.0 – 101 Unfälle
+3. 1100309.0 – 88 Unfälle
+4. 4501042.0 – 87 Unfälle
+5. 1300733.0 – 86 Unfälle
+
+\clearpage

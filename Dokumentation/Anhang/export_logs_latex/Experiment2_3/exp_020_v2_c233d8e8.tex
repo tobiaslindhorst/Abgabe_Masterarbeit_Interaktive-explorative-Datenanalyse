@@ -1,0 +1,136 @@
+\subsection{Experiment 2 - Frage 20 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q20_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 9.45 s \\
+\textbf{Frage Nr.:} & 20 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Vergleiche den Bezirksanteil jeweils mit dem berlinweiten Anteil desselben Unfalltyps.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Vergleiche den Anteil jedes Unfalltyps in den Bezirken jeweils mit dem berlinweiten Anteil desselben Unfalltyps.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH berlin AS (
+  SELECT
+    UTYP1,
+    COUNT(*) AS berlin_total,
+    SUM(COUNT(*)) OVER () AS berlin_all
+  FROM accidents
+  WHERE UTYP1 IS NOT NULL
+  GROUP BY UTYP1
+),
+districts AS (
+  SELECT
+    BEZ,
+    UTYP1,
+    COUNT(*) AS district_total,
+    SUM(COUNT(*)) OVER (PARTITION BY BEZ) AS district_all
+  FROM accidents
+  WHERE BEZ IS NOT NULL
+    AND UTYP1 IS NOT NULL
+  GROUP BY BEZ, UTYP1
+)
+SELECT
+  d.BEZ,
+  d.UTYP1,
+  d.district_total,
+  d.district_all,
+  ROUND(1.0 * d.district_total / d.district_all, 4) AS district_share,
+  b.berlin_total,
+  b.berlin_all,
+  ROUND(1.0 * b.berlin_total / b.berlin_all, 4) AS berlin_share,
+  ROUND((1.0 * d.district_total / d.district_all) - (1.0 * b.berlin_total / b.berlin_all), 4) AS share_diff
+FROM districts d
+JOIN berlin b
+  ON d.UTYP1 = b.UTYP1
+ORDER BY d.BEZ, d.UTYP1;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+
+# Filter: Bezirke, in denen der Anteil eines Unfalltyps mindestens 10 Prozentpunkte über dem berlinweiten Anteil liegt
+result = df[df['differenz_prozentpunkte'] >= 10].copy()
+
+# Sinnvolle Sortierung: größte Abweichung zuerst
+result = result.sort_values(['differenz_prozentpunkte', 'BEZ'], ascending=[False, True])
+
+# Ausgabe der relevanten Spalten
+print(result[['BEZ', 'unfalltyp', 'bezirk_anteil_prozent', 'berlin_anteil_prozent', 'differenz_prozentpunkte']].to_string(index=False))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier der Vergleich des Bezirksanteils mit dem berlinweiten Anteil desselben Unfalltyps (Differenz in Prozentpunkten):
+
+BEZ | Unfalltyp | Bezirksanteil | Berlinanteil | Differenz
+10 | Einbiegen/Kreuzen | 28.35 \% | 1.35 \% | +27.00
+4 | Längsverkehr | 28.88 \% | 3.48 \% | +25.40
+5 | Abbiegeunfall | 25.36 \% | 1.59 \% | +23.77
+11 | Abbiegeunfall | 24.98 \% | 1.37 \% | +23.61
+5 | Längsverkehr | 25.16 \% | 1.58 \% | +23.58
+7 | Abbiegeunfall | 25.47 \% | 2.34 \% | +23.13
+2 | Abbiegeunfall | 25.65 \% | 2.53 \% | +23.11
+10 | Abbiegeunfall | 23.97 \% | 1.14 \% | +22.83
+8 | Einbiegen/Kreuzen | 24.24 \% | 1.70 \% | +22.54
+3 | Einbiegen/Kreuzen | 24.67 \% | 2.24 \% | +22.43
+12 | Abbiegeunfall | 23.97 \% | 1.59 \% | +22.38
+4 | Abbiegeunfall | 25.43 \% | 3.07 \% | +22.36
+1 | Abbiegeunfall | 26.44 \% | 4.12 \% | +22.32
+7 | Längsverkehr | 24.39 \% | 2.24 \% | +22.15
+9 | Abbiegeunfall | 23.50 \% | 1.66 \% | +21.84
+11 | Einbiegen/Kreuzen | 22.93 \% | 1.26 \% | +21.67
+3 | Abbiegeunfall | 23.66 \% | 2.15 \% | +21.51
+6 | Abbiegeunfall | 22.94 \% | 1.59 \% | +21.35
+12 | Einbiegen/Kreuzen | 21.95 \% | 1.46 \% | +20.49
+9 | Einbiegen/Kreuzen | 22.03 \% | 1.56 \% | +20.47
+12 | Längsverkehr | 21.69 \% | 1.44 \% | +20.25
+2 | Einbiegen/Kreuzen | 22.18 \% | 2.19 \% | +19.99
+9 | Längsverkehr | 21.36 \% | 1.51 \% | +19.85
+6 | Längsverkehr | 21.19 \% | 1.47 \% | +19.72
+6 | Einbiegen/Kreuzen | 21.13 \% | 1.46 \% | +19.66
+11 | Längsverkehr | 20.02 \% | 1.10 \% | +18.92
+8 | Abbiegeunfall | 20.23 \% | 1.42 \% | +18.81
+8 | Längsverkehr | 20.23 \% | 1.42 \% | +18.81
+10 | Längsverkehr | 18.78 \% | 0.89 \% | +17.89
+1 | Längsverkehr | 20.60 \% | 3.21 \% | +17.39
+5 | Einbiegen/Kreuzen | 17.83 \% | 1.12 \% | +16.71
+1 | Einbiegen/Kreuzen | 19.26 \% | 3.00 \% | +16.26
+2 | Längsverkehr | 17.97 \% | 1.78 \% | +16.20
+3 | Längsverkehr | 17.80 \% | 1.62 \% | +16.18
+7 | Einbiegen/Kreuzen | 17.69 \% | 1.62 \% | +16.06
+4 | Einbiegen/Kreuzen | 14.08 \% | 1.70 \% | +12.38
+8 | Ruhender Verkehr | 11.84 \% | 0.83 \% | +11.01
+8 | Sonstiges | 11.35 \% | 0.80 \% | +10.55
+9 | Fahrunfall | 10.95 \% | 0.78 \% | +10.18
+
+\clearpage

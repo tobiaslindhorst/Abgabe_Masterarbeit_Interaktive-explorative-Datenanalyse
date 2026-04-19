@@ -1,0 +1,81 @@
+\subsection{Experiment 3 - Frage 11 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q11_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 6.58 s \\
+\textbf{Frage Nr.:} & 11 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie hoch ist der Anteil schwerer Unfälle bei Unfällen mit Güterkraftfahrzeugbeteiligung im Vergleich zu Unfällen, bei denen ein Pkw beteiligt ist, aber kein Radfahrer, Fußgänger, Kraftrad, Güterkraftfahrzeug oder sonstiges Verkehrsmittel?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie hoch ist der Anteil schwerer Unfälle bei Unfällen mit Güterkraftfahrzeugbeteiligung im Vergleich zu Unfällen, bei denen ein Pkw beteiligt ist, aber kein Radfahrer, Fußgänger, Kraftrad, Güterkraftfahrzeug oder sonstiges Verkehrsmittel?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH heavy_gkfz AS (
+  SELECT
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS heavy_accidents
+  FROM accidents
+  WHERE ISTGKFZ = 1
+),
+pkw_only AS (
+  SELECT
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS heavy_accidents
+  FROM accidents
+  WHERE ISTPKW = 1
+    AND COALESCE(ISTRAD, 0) = 0
+    AND COALESCE(ISTFUSS, 0) = 0
+    AND COALESCE(ISTKRAD, 0) = 0
+    AND COALESCE(ISTGKFZ, 0) = 0
+    AND COALESCE(ISTSONSTIGE, 0) = 0
+)
+SELECT
+  'GKFZ-Beteiligung' AS gruppe,
+  total_accidents,
+  heavy_accidents,
+  ROUND(1.0 * heavy_accidents / NULLIF(total_accidents, 0), 4) AS anteil_schwerer_unfaelle
+FROM heavy_gkfz
+UNION ALL
+SELECT
+  'PKW ohne weitere Verkehrsmittel' AS gruppe,
+  total_accidents,
+  heavy_accidents,
+  ROUND(1.0 * heavy_accidents / NULLIF(total_accidents, 0), 4) AS anteil_schwerer_unfaelle
+FROM pkw_only;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Bei Unfällen mit Güterkraftfahrzeugbeteiligung liegt der Anteil schwerer Unfälle bei 20,7 \% (146 von 704). Bei Unfällen mit Pkw-Beteiligung ohne Radfahrer, Fußgänger, Kraftrad, Güterkraftfahrzeug oder sonstiges Verkehrsmittel liegt er bei 10,7 \% (631 von 5.878). Damit ist der Anteil schwerer Unfälle bei Güterkraftfahrzeugbeteiligung deutlich höher.
+
+\clearpage

@@ -1,0 +1,66 @@
+\subsection{Experiment 3 - Frage 29 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp3_q29_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 6.05 s \\
+\textbf{Frage Nr.:} & 29 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{In welchen Stunden ist der Anteil schwerer Unfälle an allen Unfällen der jeweiligen Stunde am höchsten? Berücksichtige nur Stunden mit mindestens 100 Unfällen.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{In welchen Stunden ist der Anteil schwerer Unfälle an allen Unfällen der jeweiligen Stunde am höchsten? Berücksichtige nur Stunden mit mindestens 100 Unfällen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH hourly AS (
+  SELECT
+    USTUNDE,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents
+  FROM accidents
+  WHERE USTUNDE IS NOT NULL
+  GROUP BY USTUNDE
+  HAVING COUNT(*) >= 100
+)
+SELECT
+  USTUNDE,
+  severe_accidents,
+  total_accidents,
+  ROUND(1.0 * severe_accidents / total_accidents, 4) AS severe_share
+FROM hourly
+ORDER BY severe_share DESC, USTUNDE ASC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Am höchsten ist der Anteil schwerer Unfälle in der Stunde 2: 34 schwere Unfälle bei 118 Unfällen insgesamt, das entspricht 28,81 \%. Danach folgen Stunde 1 mit 25,32 \% und Stunde 0 mit 22,75 \%.
+
+\clearpage

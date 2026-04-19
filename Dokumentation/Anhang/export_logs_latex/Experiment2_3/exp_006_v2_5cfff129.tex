@@ -1,0 +1,61 @@
+\subsection{Experiment 2 - Frage 6 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q6_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 5.41 s \\
+\textbf{Frage Nr.:} & 6 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses zur Veränderung der Gesamtzahl der Unfälle zwischen 2020 und 2021.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH yearly_counts AS (
+  SELECT
+    UJAHR,
+    COUNT(*) AS accident_count
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+  GROUP BY UJAHR
+)
+SELECT
+  UJAHR,
+  accident_count
+FROM yearly_counts
+ORDER BY UJAHR;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Zwischen 2020 und 2021 ist die Gesamtzahl der Verkehrsunfälle in Berlin von 11.810 auf 11.267 gesunken. Das entspricht einem Rückgang um 543 Unfälle beziehungsweise rund 4,6 \%. Inhaltlich deutet das auf eine leichte Entspannung im Unfallgeschehen im Jahr 2021 hin.
+
+\clearpage

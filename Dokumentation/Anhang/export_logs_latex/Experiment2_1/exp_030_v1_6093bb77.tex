@@ -1,0 +1,100 @@
+\subsection{Experiment 2 - Frage 30 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp2_q30_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 11.4 s \\
+\textbf{Frage Nr.:} & 30 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Welche LOR weisen einen Anteil schwerer Unfälle auf, der mindestens 10 Prozentpunkte über oder unter dem Berliner Durchschnitt liegt? Berücksichtige nur Räume mit mindestens 30 Unfällen.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Welche LOR weisen einen Anteil schwerer Unfälle auf, der mindestens 10 Prozentpunkte über oder unter dem Berliner Durchschnitt liegt? Berücksichtige nur Räume mit mindestens 30 Unfällen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH per_lor AS (
+  SELECT
+    LOR_AB_2021 AS lor,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents,
+    1.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*) AS severe_share
+  FROM accidents
+  WHERE LOR_AB_2021 IS NOT NULL
+  GROUP BY LOR_AB_2021
+  HAVING COUNT(*) >= 30
+), berlin_avg AS (
+  SELECT
+    1.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*) AS berlin_severe_share
+  FROM accidents
+  WHERE LOR_AB_2021 IS NOT NULL
+)
+SELECT
+  p.lor,
+  p.total_accidents,
+  p.severe_accidents,
+  ROUND(p.severe_share * 100.0, 2) AS severe_share_pct,
+  ROUND(b.berlin_severe_share * 100.0, 2) AS berlin_severe_share_pct,
+  ROUND((p.severe_share - b.berlin_severe_share) * 100.0, 2) AS diff_pct_points
+FROM per_lor p
+CROSS JOIN berlin_avg b
+WHERE ABS(p.severe_share - b.berlin_severe_share) >= 0.10
+ORDER BY ABS(p.severe_share - b.berlin_severe_share) DESC, p.lor;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ja. Unter den LOR mit mindestens 30 Unfällen liegen folgende Räume mindestens 10 Prozentpunkte über oder unter dem Berliner Durchschnitt beim Anteil schwerer Unfälle (Berlin: 15,05 \%):
+
+- 5100315.0 — 46 Unfälle, 19 schwere Unfälle, 41,3 \% schwer, +26,26 Prozentpunkte
+- 10100312.0 — 55 Unfälle, 19 schwere Unfälle, 34,55 \% schwer, +19,50 Prozentpunkte
+- 6400735.0 — 70 Unfälle, 23 schwere Unfälle, 32,86 \% schwer, +17,81 Prozentpunkte
+- 8200730.0 — 39 Unfälle, 12 schwere Unfälle, 30,77 \% schwer, +15,72 Prozentpunkte
+- 11200411.0 — 56 Unfälle, 17 schwere Unfälle, 30,36 \% schwer, +15,31 Prozentpunkte
+- 6400841.0 — 30 Unfälle, 0 schwere Unfälle, 0,0 \% schwer, -15,05 Prozentpunkte
+- 3100103.0 — 40 Unfälle, 12 schwere Unfälle, 30,0 \% schwer, +14,95 Prozentpunkte
+- 10100206.0 — 41 Unfälle, 12 schwere Unfälle, 29,27 \% schwer, +14,22 Prozentpunkte
+- 3200309.0 — 35 Unfälle, 10 schwere Unfälle, 28,57 \% schwer, +13,52 Prozentpunkte
+- 6300634.0 — 46 Unfälle, 13 schwere Unfälle, 28,26 \% schwer, +13,21 Prozentpunkte
+- 7501134.0 — 39 Unfälle, 11 schwere Unfälle, 28,21 \% schwer, +13,16 Prozentpunkte
+- 1401047.0 — 48 Unfälle, 1 schweren Unfall, 2,08 \% schwer, -12,96 Prozentpunkte
+- 2200211.0 — 44 Unfälle, 1 schweren Unfall, 2,27 \% schwer, -12,77 Prozentpunkte
+- 5100209.0 — 36 Unfälle, 10 schwere Unfälle, 27,78 \% schwer, +12,73 Prozentpunkte
+- 2200212.0 — 43 Unfälle, 1 schweren Unfall, 2,33 \% schwer, -12,72 Prozentpunkte
+- 6400838.0 — 47 Unfälle, 13 schwere Unfälle, 27,66 \% schwer, +12,61 Prozentpunkte
+- 11200512.0 — 33 Unfälle, 9 schwere Unfälle, 27,27 \% schwer, +12,23 Prozentpunkte
+- 5200423.0 — 48 Unfälle, 13 schwere Unfälle, 27,08 \% schwer, +12,04 Prozentpunkte
+- 6200422.0 — 45 Unfälle, 12 schwere Unfälle, 26,67 \% schwer, +11,62 Prozentpunkte
+- 4200207.0 — 34 Unfälle, 9 schwere Unfälle, 26,47 \% schwer, +11,42 Prozentpunkte
+- 1200623.0 — 48 Unfälle, 2 schwere Unfälle, 4,17 \% schwer, -10,88 Prozentpunkte
+- 3400620.0 — 54 Unfälle, 14 schwere Unfälle, 25,93 \% schwer, +10,88 Prozentpunkte
+- 6200312.0 — 39 Unfälle, 10 schwere Unfälle, 25,64 \% schwer, +10,59 Prozentpunkte
+- 8200726.0 — 40 Unfälle, 2 schwere Unfälle, 5,0 \% schwer, -10,05 Prozentpunkte
+
+\clearpage

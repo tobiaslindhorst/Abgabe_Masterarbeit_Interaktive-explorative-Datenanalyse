@@ -1,0 +1,78 @@
+\subsection{Experiment 1 - Frage 5 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp1_q5_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 6.25 s \\
+\textbf{Frage Nr.:} & 5 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie verteilen sich die Unfallarten nach UART über den gesamten Datensatz?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie verteilen sich die Unfallarten nach UART über den gesamten Datensatz?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  UART,
+  CASE UART
+    WHEN 0 THEN 'Sonstige'
+    WHEN 1 THEN 'Zusammenstoß mit anfahrendem/anhaltendem/ruhendem Fahrzeug'
+    WHEN 2 THEN 'Vorausfahrendes/wartendes Fahrzeug'
+    WHEN 3 THEN 'Seitlich gleiche Richtung'
+    WHEN 4 THEN 'Entgegenkommend'
+    WHEN 5 THEN 'Einbiegend/Kreuzend'
+    WHEN 6 THEN 'Fußgänger'
+    WHEN 7 THEN 'Fahrbahnhindernis'
+    WHEN 8 THEN 'Abkommen rechts'
+    WHEN 9 THEN 'Abkommen links'
+    ELSE 'Unbekannt'
+  END AS UART_BESCHREIBUNG,
+  COUNT(*) AS ANZAHL
+FROM accidents
+GROUP BY UART
+ORDER BY ANZAHL DESC, UART ASC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Über den gesamten Datensatz verteilen sich die Unfallarten nach UART wie folgt:
+
+- UART 5 – Einbiegend/Kreuzend: 8.987
+- UART 2 – Vorausfahrendes/wartendes Fahrzeug: 4.123
+- UART 0 – Sonstige: 3.303
+- UART 6 – Fußgänger: 2.642
+- UART 1 – Zusammenstoß mit anfahrendem/anhaltendem/ruhendem Fahrzeug: 1.918
+- UART 3 – Seitlich gleiche Richtung: 1.271
+- UART 4 – Entgegenkommend: 324
+- UART 8 – Abkommen rechts: 242
+- UART 9 – Abkommen links: 222
+- UART 7 – Fahrbahnhindernis: 45
+
+\clearpage

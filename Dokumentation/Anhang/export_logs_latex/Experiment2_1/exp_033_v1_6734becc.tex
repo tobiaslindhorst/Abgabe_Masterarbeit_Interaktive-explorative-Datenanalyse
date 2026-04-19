@@ -1,0 +1,108 @@
+\subsection{Experiment 2 - Frage 33 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp2_q33_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 9.12 s \\
+\textbf{Frage Nr.:} & 33 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Visualisiere die Verteilung der Unfallstunden nach Lichtverhältnissen als Heatmap oder gruppiertes Balkendiagramm. Welche zeitlichen Schwerpunkte zeigen sich je Lichtverhältnis?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Visualisiere die Verteilung der Unfallstunden nach Lichtverhältnissen als Heatmap oder gruppiertes Balkendiagramm. Welche zeitlichen Schwerpunkte zeigen sich je Lichtverhältnis?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  ULICHTVERH,
+  USTUNDE,
+  COUNT(*) AS anzahl_unfaelle
+FROM accidents
+WHERE ULICHTVERH IN (0, 1, 2)
+  AND USTUNDE IS NOT NULL
+GROUP BY ULICHTVERH, USTUNDE
+ORDER BY ULICHTVERH, USTUNDE;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import seaborn as sns
+import pandas as pd
+
+# Pivot für Heatmap: Zeilen = Lichtverhältnis, Spalten = Stunde, Werte = Anzahl Unfälle
+pivot = df.pivot_table(index='ULICHTVERH', columns='USTUNDE', values='anzahl_unfaelle', aggfunc='sum', fill_value=0)
+
+# Plot
+plt.figure(figsize=(16, 5))
+sns.heatmap(pivot, cmap='YlOrRd', linewidths=0.3, linecolor='white')
+plt.title('Verteilung der Unfallstunden nach Lichtverhältnissen')
+plt.xlabel('Uhrzeit (USTUNDE)')
+plt.ylabel('Lichtverhältnis (ULICHTVERH)')
+plt.tight_layout()
+print(save_plot())
+
+# Kurze Auswertung der zeitlichen Schwerpunkte je Lichtverhältnis
+summary = []
+for licht, row in pivot.iterrows():
+    top_hours = row.sort_values(ascending=False).head(3)
+    summary.append({
+        'ULICHTVERH': licht,
+        'Top_Stunde_1': int(top_hours.index[0]),
+        'Top_Unfaelle_1': int(top_hours.iloc[0]),
+        'Top_Stunde_2': int(top_hours.index[1]) if len(top_hours) > 1 else None,
+        'Top_Unfaelle_2': int(top_hours.iloc[1]) if len(top_hours) > 1 else None,
+        'Top_Stunde_3': int(top_hours.index[2]) if len(top_hours) > 2 else None,
+        'Top_Unfaelle_3': int(top_hours.iloc[2]) if len(top_hours) > 2 else None,
+    })
+
+summary_df = pd.DataFrame(summary)
+print(summary_df.to_string(index=False))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Grafik zeigt deutliche zeitliche Schwerpunkte der Unfälle je Lichtverhältnis:
+
+- **ULICHTVERH = 0**: Der stärkste Schwerpunkt liegt am **15. Uhr**, gefolgt von **14 Uhr** und **13 Uhr**. Hier häufen sich die Unfälle also klar am **Nachmittag**.
+- **ULICHTVERH = 1**: Die höchsten Werte liegen bei **16 Uhr**, danach **20 Uhr** und **18 Uhr**. Das deutet auf einen Schwerpunkt am **späten Nachmittag bis Abend** hin.
+- **ULICHTVERH = 2**: Die Unfallzahlen sind am höchsten bei **18 Uhr**, gefolgt von **19 Uhr** und **22 Uhr**. Auch hier zeigt sich ein Schwerpunkt im **Abendbereich**.
+
+Insgesamt konzentrieren sich die Unfallstunden je Lichtverhältnis vor allem auf den **Nachmittag und Abend**, mit dem jeweils stärksten Peak bei **15 Uhr**, **16 Uhr** bzw. **18 Uhr**.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_1/images/fig_6734becc-e493-4507-a6bc-f1ce220339da_1776472080_v1.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 33 - Durchlauf 1 (Versuch 1)}
+    \label{fig:exp2_q33_run1_att1}
+\end{figure}
+
+\clearpage

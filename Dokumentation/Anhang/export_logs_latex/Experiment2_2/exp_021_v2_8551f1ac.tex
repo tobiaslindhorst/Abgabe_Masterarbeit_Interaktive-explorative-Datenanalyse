@@ -1,0 +1,52 @@
+\subsection{Experiment 2 - Frage 21 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q21_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.39 s \\
+\textbf{Frage Nr.:} & 21 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse zur Anzahl der Unfälle des Unfalltyps Einbiegen/Kreuzen-Unfall an Sonntagen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT COUNT(*) AS anzahl_unfaelle
+FROM accidents
+WHERE UTYP1 = 3
+  AND UWOCHENTAG = 1;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+An Sonntagen wurden 353 Unfälle des Typs Einbiegen/Kreuzen-Unfall erfasst. Das deutet darauf hin, dass dieser Unfalltyp auch am Wochenende relevant ist und nicht nur im Berufsverkehr eine Rolle spielt.
+
+\clearpage

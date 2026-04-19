@@ -1,0 +1,95 @@
+\subsection{Experiment 2 - Frage 28 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q28_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 9.53 s \\
+\textbf{Frage Nr.:} & 28 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Überprüfe den fehlerhaften Code und nutze den vollständigen Datensatz.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Überprüfe den fehlerhaften Code und nutze den vollständigen Datensatz für die Berechnung der Korrelationsmatrix der binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    CASE WHEN ISTRAD IS NULL THEN NULL ELSE CAST(ISTRAD AS INTEGER) END AS ISTRAD,
+    CASE WHEN ISTPKW IS NULL THEN NULL ELSE CAST(ISTPKW AS INTEGER) END AS ISTPKW,
+    CASE WHEN ISTFUSS IS NULL THEN NULL ELSE CAST(ISTFUSS AS INTEGER) END AS ISTFUSS,
+    CASE WHEN ISTKRAD IS NULL THEN NULL ELSE CAST(ISTKRAD AS INTEGER) END AS ISTKRAD,
+    CASE WHEN ISTGKFZ IS NULL THEN NULL ELSE CAST(ISTGKFZ AS INTEGER) END AS ISTGKFZ,
+    CASE WHEN ISTSONSTIGE IS NULL THEN NULL ELSE CAST(ISTSONSTIGE AS INTEGER) END AS ISTSONSTIGE
+  FROM accidents
+)
+SELECT
+  ISTRAD,
+  ISTPKW,
+  ISTFUSS,
+  ISTKRAD,
+  ISTGKFZ,
+  ISTSONSTIGE
+FROM base
+WHERE ISTRAD IN (0,1)
+  AND ISTPKW IN (0,1)
+  AND ISTFUSS IN (0,1)
+  AND ISTKRAD IN (0,1)
+  AND ISTGKFZ IN (0,1)
+  AND ISTSONSTIGE IN (0,1);
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+
+# Nur die vorhandenen binären Beteiligungsmerkmale verwenden
+cols = ['ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE']
+
+# Korrelationsmatrix auf Basis des vollständigen Datensatzes berechnen
+corr_matrix = df[cols].corr()
+
+print(corr_matrix)
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Korrelationsmatrix der binären Beteiligungsmerkmale auf Basis des vollständigen Datensatzes lautet:
+
+|             | ISTRAD   | ISTPKW   | ISTFUSS  | ISTKRAD  | ISTGKFZ  | ISTSONSTIGE |
+|-------------|----------|----------|----------|----------|----------|-------------|
+| **ISTRAD**       | 1.000000 | -0.232025 | -0.170283 | -0.299005 | -0.049029 | -0.148580 |
+| **ISTPKW**       | -0.232025 | 1.000000  | -0.139679 | -0.129077 | -0.100299 | -0.303725 |
+| **ISTFUSS**      | -0.170283 | -0.139679 | 1.000000  | -0.118174 | -0.035294 | -0.014780 |
+| **ISTKRAD**      | -0.299005 | -0.129077 | -0.118174 | 1.000000  | -0.046154 | -0.087667 |
+| **ISTGKFZ**      | -0.049029 | -0.100299 | -0.035294 | -0.046154 | 1.000000  | -0.030634 |
+| **ISTSONSTIGE**  | -0.148580 | -0.303725 | -0.014780 | -0.087667 | -0.030634 | 1.000000 |
+
+\clearpage

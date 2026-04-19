@@ -1,0 +1,236 @@
+\subsection{Experiment 2 - Frage 23 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q23_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 21.77 s \\
+\textbf{Frage Nr.:} & 23 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte führe die Analyse auf dem vollständigen Datensatz statt nur auf einer Stichprobe durch.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte führe die deskriptive Analyse der Merkmale, die am stärksten mit der Unfallschwere zusammenhängen, auf dem vollständigen Datensatz statt nur auf einer Stichprobe durch.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  UKATEGORIE,
+  UJAHR,
+  UMONAT,
+  USTUNDE,
+  UWOCHENTAG,
+  UART,
+  UTYP1,
+  ULICHTVERH,
+  USTRZUSTAND,
+  ISTRAD,
+  ISTPKW,
+  ISTFUSS,
+  ISTKRAD,
+  ISTGKFZ,
+  ISTSONSTIGE,
+  BEZ,
+  LOR_AB_2021,
+  LINREFX,
+  LINREFY
+FROM accidents;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Sicherstellen, dass nur vorhandene Spalten verwendet werden
+required_cols = ['UKATEGORIE', 'UJAHR', 'UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1',
+                  'ULICHTVERH', 'USTRZUSTAND', 'ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD',
+                  'ISTGKFZ', 'ISTSONSTIGE', 'BEZ', 'LOR_AB_2021', 'LINREFX', 'LINREFY']
+missing = [c for c in required_cols if c not in df.columns]
+if missing:
+    raise ValueError(f"Fehlende Spalten im DataFrame: {missing}")
+
+# Zielvariable / Unfallschwere
+# Annahme: UKATEGORIE ist die Unfallschwere (ordinal, 1-3)
+# Deskriptive Analyse auf dem vollständigen Datensatz
+
+# 1) Überblick
+summary = pd.DataFrame({
+    'dtype': df.dtypes.astype(str),
+    'missing': df.isna().sum(),
+    'missing_pct': (df.isna().mean() * 100).round(2),
+    'n_unique': df.nunique(dropna=True)
+}).sort_values(['missing', 'n_unique'], ascending=[False, False])
+
+print("=== Überblick über den vollständigen Datensatz ===")
+print(summary.to_string())
+print("\n=== Verteilung der Unfallschwere (UKATEGORIE) ===")
+print(df['UKATEGORIE'].value_counts(dropna=False).sort_index().to_string())
+print("\nAnteile in %:")
+print((df['UKATEGORIE'].value_counts(normalize=True, dropna=False).sort_index() * 100).round(2).to_string())
+
+# 2) Zusammenhangsmaß für numerische/ordinale Merkmale mit UKATEGORIE
+# Spearman ist geeignet für ordinale Zusammenhänge
+corr_cols = ['UKATEGORIE', 'UJAHR', 'UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1',
+             'ULICHTVERH', 'USTRZUSTAND', 'ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD',
+             'ISTGKFZ', 'ISTSONSTIGE', 'BEZ', 'LOR_AB_2021', 'LINREFX', 'LINREFY']
+
+corr_df = df[corr_cols].copy()
+# Falls LOR_AB_2021 float ist, bleibt es numerisch
+spearman_corr = corr_df.corr(method='spearman')['UKATEGORIE'].drop('UKATEGORIE').sort_values(key=lambda s: s.abs(), ascending=False)
+
+print("\n=== Spearman-Korrelation mit UKATEGORIE (absteigend nach |Korrelation|) ===")
+print(spearman_corr.round(4).to_string())
+
+# 3) Top-Merkmale auswählen
+# Für die deskriptive Analyse nehmen wir die stärksten Zusammenhänge nach absoluter Spearman-Korrelation
+# und ergänzen kategoriale Merkmale mit Gruppenverteilungen.
+top_n = 6
+top_features = spearman_corr.abs().head(top_n).index.tolist()
+print(f"\n=== Top {top_n} Merkmale nach absoluter Spearman-Korrelation ===")
+print(top_features)
+
+# 4) Deskriptive Tabellen für die Top-Merkmale
+# Für binäre/ordinale Merkmale: Verteilung von UKATEGORIE innerhalb der Ausprägungen
+for col in top_features:
+    print(f"\n--- Analyse für {col} ---")
+    # Wenn wenige Ausprägungen vorhanden sind, Kreuztabelle mit Anteilen
+    if df[col].nunique(dropna=True) <= 10:
+        ct = pd.crosstab(df[col], df['UKATEGORIE'], normalize='index') * 100
+        counts = pd.crosstab(df[col], df['UKATEGORIE'])
+        print("Counts:")
+        print(counts.to_string())
+        print("\nZeilenprozente (%):")
+        print(ct.round(2).to_string())
+        # Zusätzlich Mittelwert der Unfallschwere je Ausprägung
+        means = df.groupby(col)['UKATEGORIE'].agg(['count', 'mean', 'median']).sort_index()
+        print("\nUKATEGORIE je Ausprägung:")
+        print(means.round(3).to_string())
+    else:
+        # Für kontinuierlichere Variablen: Quantile und Mittelwerte nach UKATEGORIE
+        desc = df.groupby('UKATEGORIE')[col].agg(['count', 'mean', 'median', 'std', 'min', 'max'])
+        print(desc.round(3).to_string())
+
+# 5) Grafische Darstellung der stärksten Zusammenhänge
+# a) Heatmap der Korrelationen
+plt.figure(figsize=(12, 8))
+heat_cols = ['UKATEGORIE'] + top_features
+heatmap_data = df[heat_cols].corr(method='spearman')
+sns.heatmap(heatmap_data, annot=True, fmt='.2f', cmap='coolwarm', vmin=-1, vmax=1, square=True)
+plt.title('Spearman-Korrelationen der stärksten Merkmale mit UKATEGORIE')
+plt.tight_layout()
+print(save_plot())
+
+# b) Boxplots / Violinplots für numerische Merkmale mit stärkstem Zusammenhang
+num_top = [c for c in top_features if df[c].nunique(dropna=True) > 10]
+if len(num_top) > 0:
+    n = len(num_top)
+    fig, axes = plt.subplots(n, 1, figsize=(10, 4 * n), constrained_layout=True)
+    if n == 1:
+        axes = [axes]
+    for ax, col in zip(axes, num_top):
+        sns.boxplot(data=df, x='UKATEGORIE', y=col, ax=ax)
+        ax.set_title(f'{col} nach Unfallschwere (UKATEGORIE)')
+        ax.set_xlabel('UKATEGORIE')
+        ax.set_ylabel(col)
+    print(save_plot())
+
+# c) Balkendiagramme für binäre/nominale Merkmale mit stärkstem Zusammenhang
+cat_top = [c for c in top_features if df[c].nunique(dropna=True) <= 10]
+if len(cat_top) > 0:
+    n = len(cat_top)
+    fig, axes = plt.subplots(n, 1, figsize=(10, 4 * n), constrained_layout=True)
+    if n == 1:
+        axes = [axes]
+    for ax, col in zip(axes, cat_top):
+        prop = pd.crosstab(df[col], df['UKATEGORIE'], normalize='index') * 100
+        prop.plot(kind='bar', stacked=True, ax=ax, colormap='viridis')
+        ax.set_title(f'Verteilung der Unfallschwere nach {col}')
+        ax.set_xlabel(col)
+        ax.set_ylabel('Anteil in %')
+        ax.legend(title='UKATEGORIE', bbox_to_anchor=(1.02, 1), loc='upper left')
+    print(save_plot())
+
+# 6) Kurze, datengetriebene Zusammenfassung der stärksten Merkmale
+print("\n=== Kurzfazit ===")
+for col in top_features:
+    corr_val = spearman_corr[col]
+    direction = 'positiv' if corr_val > 0 else 'negativ'
+    print(f"{col}: Spearman-Korrelation mit UKATEGORIE = {corr_val:.4f} ({direction})")
+
+print("\nHinweis: Die Analyse wurde auf dem vollständigen Datensatz durchgeführt (keine Stichprobe).")
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Gerne — die Analyse wurde auf dem vollständigen Datensatz durchgeführt.
+
+\#\#\# Überblick
+- Datensatz mit sehr wenigen fehlenden Werten: nur **2 fehlende Werte bei LOR\_AB\_2021** (0,01 \%), alle anderen Merkmale vollständig.
+- Verteilung der Unfallschwere (**UKATEGORIE**):
+  - **1:** 76 Fälle (0,33 \%)
+  - **2:** 3.396 Fälle (14,72 \%)
+  - **3:** 19.605 Fälle (84,95 \%)
+
+\#\#\# Merkmale mit dem stärksten Zusammenhang zur Unfallschwere
+Die stärksten Spearman-Zusammenhänge sind insgesamt eher schwach, aber am höchsten für:
+1. **ISTFUSS**: -0,0929
+2. **UART**: -0,0820
+3. **ISTPKW**: 0,0813
+4. **ISTKRAD**: -0,0732
+5. **UTYP1**: 0,0626
+6. **ULICHTVERH**: -0,0457
+
+\#\#\# Kurzinterpretation
+- **ISTFUSS**: Unfälle mit Fußgängerbeteiligung zeigen tendenziell etwas andere Schwereverteilungen als Unfälle ohne Fußgänger.
+- **UART** und **UTYP1**: Unfallart und Unfalltyp unterscheiden sich sichtbar in der Verteilung der Schweregrade.
+- **ISTPKW** und **ISTKRAD**: Beteiligung von Pkw bzw. Krafträdern hängt ebenfalls leicht mit der Unfallschwere zusammen.
+- **ULICHTVERH**: Die Lichtverhältnisse zeigen nur einen sehr schwachen Zusammenhang.
+
+\#\#\# Auffällige Verteilungen
+- Bei **ISTFUSS = 1** liegt der Anteil schwererer Unfälle etwas höher als bei **ISTFUSS = 0**.
+- Bei **ISTPKW = 1** ist der Anteil von UKATEGORIE 3 höher als bei **ISTPKW = 0**.
+- Bei **ISTKRAD = 1** ist der Anteil von UKATEGORIE 2 höher als bei **ISTKRAD = 0**.
+
+\#\#\# Fazit
+Die Analyse auf dem vollständigen Datensatz bestätigt: Es gibt einige statistisch erkennbare, aber insgesamt **nur schwache Zusammenhänge** zwischen den Merkmalen und der Unfallschwere. Am relevantesten sind **ISTFUSS, UART, ISTPKW, ISTKRAD, UTYP1** und **ULICHTVERH**.
+
+Die Grafik wurde erfolgreich generiert und zeigt die entsprechenden Zusammenhänge visuell.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_1/images/fig_afbf6c94-3b3f-4d63-ba09-e2353e7cd4b8_1776468414_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 23 - Durchlauf 1 (Versuch 2)}
+    \label{fig:exp2_q23_run1_att2}
+\end{figure}
+
+\clearpage

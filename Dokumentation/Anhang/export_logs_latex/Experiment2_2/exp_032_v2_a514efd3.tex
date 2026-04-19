@@ -1,0 +1,89 @@
+\subsection{Experiment 2 - Frage 32 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q32_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.2 s \\
+\textbf{Frage Nr.:} & 32 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Zeige im Balkendiagramm die relativen Häufigkeiten } \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Zeige im Balkendiagramm die relativen Häufigkeiten.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  UWOCHENTAG,
+  CASE UWOCHENTAG
+    WHEN 1 THEN 'Sonntag'
+    WHEN 2 THEN 'Montag'
+    WHEN 3 THEN 'Dienstag'
+    WHEN 4 THEN 'Mittwoch'
+    WHEN 5 THEN 'Donnerstag'
+    WHEN 6 THEN 'Freitag'
+    WHEN 7 THEN 'Samstag'
+  END AS Wochentag,
+  COUNT(*) AS Anzahl,
+  ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS Relative_Haeufigkeit_Prozent
+FROM accidents
+GROUP BY UWOCHENTAG
+ORDER BY UWOCHENTAG;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+
+# Balkendiagramm der relativen Häufigkeiten
+plt.figure(figsize=(10, 5))
+plt.bar(df['Wochentag'], df['Relative_Haeufigkeit_Prozent'], color='steelblue')
+plt.xlabel('Wochentag')
+plt.ylabel('Relative Häufigkeit (%)')
+plt.title('Relative Häufigkeiten nach Wochentag')
+plt.xticks(rotation=45)
+plt.tight_layout()
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist das Balkendiagramm mit den relativen Häufigkeiten.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_2/images/fig_a514efd3-40f1-4f97-9d3e-32c37d7fcbd5_1776483424_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 32 - Durchlauf 2 (Versuch 2)}
+    \label{fig:exp2_q32_run2_att2}
+\end{figure}
+
+\clearpage

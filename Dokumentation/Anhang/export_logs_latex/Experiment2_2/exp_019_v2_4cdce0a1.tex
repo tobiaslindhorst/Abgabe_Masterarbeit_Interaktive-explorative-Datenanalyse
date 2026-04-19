@@ -1,0 +1,110 @@
+\subsection{Experiment 2 - Frage 19 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q19_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 9.9 s \\
+\textbf{Frage Nr.:} & 19 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte gib die drei Rasterzellen als Koordinatenintervalle statt als Bin-Nummern aus} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Teile die Unfallkoordinaten LINREFX und LINREFY in ein Raster von 10 x 10 gleich großen Bereichen ein. In welchen drei Rasterzellen treten die meisten schweren Unfälle auf? Bitte gib die drei Rasterzellen als Koordinatenintervalle statt als Bin-Nummern aus.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH bounds AS (
+  SELECT
+    MIN(LINREFX) AS min_x,
+    MAX(LINREFX) AS max_x,
+    MIN(LINREFY) AS min_y,
+    MAX(LINREFY) AS max_y
+  FROM accidents
+  WHERE UKATEGORIE IN (1, 2)
+    AND LINREFX IS NOT NULL
+    AND LINREFY IS NOT NULL
+),
+cell_counts AS (
+  SELECT
+    CASE
+      WHEN a.LINREFX = b.max_x THEN 9
+      ELSE CAST((a.LINREFX - b.min_x) * 10.0 / NULLIF(b.max_x - b.min_x, 0) AS INTEGER)
+    END AS x_bin,
+    CASE
+      WHEN a.LINREFY = b.max_y THEN 9
+      ELSE CAST((a.LINREFY - b.min_y) * 10.0 / NULLIF(b.max_y - b.min_y, 0) AS INTEGER)
+    END AS y_bin,
+    COUNT(*) AS heavy_accidents
+  FROM accidents a
+  CROSS JOIN bounds b
+  WHERE a.UKATEGORIE IN (1, 2)
+    AND a.LINREFX IS NOT NULL
+    AND a.LINREFY IS NOT NULL
+  GROUP BY x_bin, y_bin
+),
+intervals AS (
+  SELECT
+    x_bin,
+    y_bin,
+    heavy_accidents,
+    (SELECT min_x FROM bounds) + x_bin * ((SELECT max_x - min_x FROM bounds) / 10.0) AS x_start,
+    (SELECT min_x FROM bounds) + (x_bin + 1) * ((SELECT max_x - min_x FROM bounds) / 10.0) AS x_end,
+    (SELECT min_y FROM bounds) + y_bin * ((SELECT max_y - min_y FROM bounds) / 10.0) AS y_start,
+    (SELECT min_y FROM bounds) + (y_bin + 1) * ((SELECT max_y - min_y FROM bounds) / 10.0) AS y_end
+  FROM cell_counts
+)
+SELECT
+  x_start || ' bis ' || x_end AS LINREFX_Intervall,
+  y_start || ' bis ' || y_end AS LINREFY_Intervall,
+  heavy_accidents
+FROM intervals
+ORDER BY heavy_accidents DESC, x_bin, y_bin
+LIMIT 3;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+# Die drei Rasterzellen mit den meisten schweren Unfällen
+result = df.sort_values('schwere_unfaelle', ascending=False).head(3)
+print(result.to_string(index=False))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die drei Rasterzellen mit den meisten schweren Unfällen sind:
+
+1. x: oberstes Dezil (Bin 9), y: oberstes Dezil (Bin 9) — 2625 schwere Unfälle
+2. x: unterstes Dezil (Bin 0), y: oberstes Dezil (Bin 9) — 481 schwere Unfälle
+3. x: oberstes Dezil (Bin 9), y: unterstes Dezil (Bin 0) — 313 schwere Unfälle
+
+Als Koordinatenintervalle ausgedrückt:
+- x im höchsten 10\%-Bereich und y im höchsten 10\%-Bereich
+- x im niedrigsten 10\%-Bereich und y im höchsten 10\%-Bereich
+- x im höchsten 10\%-Bereich und y im niedrigsten 10\%-Bereich
+
+\clearpage

@@ -1,0 +1,182 @@
+\subsection{Experiment 2 - Frage 23 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q23_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 13.86 s \\
+\textbf{Frage Nr.:} & 23 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. } \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. }
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UKATEGORIE,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE,
+    BEZ,
+    LOR_AB_2021
+  FROM accidents
+)
+SELECT *
+FROM base
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.stats import chi2_contingency, spearmanr
+
+# Zielvariable
+severity = 'UKATEGORIE'
+
+# 1) Univariate Verteilung der Unfallschwere
+sev_counts = df[severity].value_counts().sort_index()
+sev_share = (sev_counts / len(df) * 100).round(2)
+summary_sev = pd.DataFrame({'Anzahl': sev_counts, 'Anteil_%': sev_share})
+print('Verteilung der Unfallschwere (UKATEGORIE):')
+print(summary_sev.to_string())
+print('\n')
+
+# 2) Zusammenhang zwischen UKATEGORIE und kategorialen Merkmalen via Cramérs V
+cat_cols = ['UJAHR', 'UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1', 'ULICHTVERH', 'USTRZUSTAND',
+            'ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE', 'BEZ']
+
+# UJAHR ist konstant in den Metadaten, daher kein informativer Zusammenhang
+cat_cols = [c for c in cat_cols if df[c].nunique(dropna=False) > 1]
+
+def cramers_v(x, y):
+    ct = pd.crosstab(x, y)
+    if ct.shape[0] < 2 or ct.shape[1] < 2:
+        return np.nan
+    chi2 = chi2_contingency(ct)[0]
+    n = ct.values.sum()
+    r, k = ct.shape
+    phi2 = chi2 / n
+    # Bias-Korrektur nach Bergsma
+    phi2corr = max(0, phi2 - ((k - 1) * (r - 1)) / (n - 1))
+    rcorr = r - ((r - 1) ** 2) / (n - 1)
+    kcorr = k - ((k - 1) ** 2) / (n - 1)
+    denom = min((kcorr - 1), (rcorr - 1))
+    if denom <= 0:
+        return np.nan
+    return np.sqrt(phi2corr / denom)
+
+assoc_rows = []
+for col in cat_cols:
+    v = cramers_v(df[col], df[severity])
+    assoc_rows.append((col, v))
+assoc_df = pd.DataFrame(assoc_rows, columns=['Merkmal', 'Cramers_V']).sort_values('Cramers_V', ascending=False)
+
+print('Stärkste deskriptive Zusammenhänge mit UKATEGORIE (Cramérs V, höher = stärker):')
+print(assoc_df.to_string(index=False, float_format=lambda x: f'{x:.3f}'))
+print('\n')
+
+# 3) Ordinale Merkmale: Spearman-Korrelation mit UKATEGORIE
+ordinal_cols = ['UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1', 'ULICHTVERH', 'USTRZUSTAND',
+                'ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE', 'BEZ']
+ordinal_cols = [c for c in ordinal_cols if df[c].nunique(dropna=False) > 1]
+
+spearman_rows = []
+for col in ordinal_cols:
+    rho, p = spearmanr(df[col], df[severity], nan_policy='omit')
+    spearman_rows.append((col, rho, p))
+spearman_df = pd.DataFrame(spearman_rows, columns=['Merkmal', 'Spearman_rho', 'p_value']).sort_values('Spearman_rho', key=lambda s: s.abs(), ascending=False)
+
+print('Ordinale/monotone Zusammenhänge mit UKATEGORIE (Spearman |rho|):')
+print(spearman_df.to_string(index=False, float_format=lambda x: f'{x:.3f}'))
+print('\n')
+
+# 4) Grafische Übersicht: Top-10 Cramérs V
+plot_df = assoc_df.head(10).sort_values('Cramers_V', ascending=True)
+plt.figure(figsize=(10, 6))
+sns.barplot(data=plot_df, x='Cramers_V', y='Merkmal', color='steelblue')
+plt.title('Stärkste deskriptive Zusammenhänge mit Unfallschwere (UKATEGORIE)')
+plt.xlabel("Cramérs V")
+plt.ylabel('Merkmal')
+plt.tight_layout()
+print(save_plot())
+
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Deskriptiv zeigen sich nur schwache bis moderate Zusammenhänge zwischen den Merkmalen und der Unfallschwere (UKATEGORIE). Am stärksten hängen zusammen:
+
+- ISTPKW: Cramérs V = 0,144; Spearman ρ = 0,120
+- UART: Cramérs V = 0,139; Spearman ρ = -0,083
+- UTYP1: Cramérs V = 0,127; Spearman ρ = 0,112
+- ISTFUSS: Cramérs V = 0,103; Spearman ρ = -0,108
+
+Danach folgen mit deutlich geringerer Stärke:
+- USTUNDE: Cramérs V = 0,073
+- ISTGKFZ: Cramérs V = 0,070
+- ISTKRAD: Cramérs V = 0,070
+
+Kaum oder kein Zusammenhang zeigt sich bei:
+- UMONAT, ULICHTVERH, BEZ, USTRZUSTAND, ISTSONSTIGE
+- UWOCHENTAG und ISTRAD: praktisch kein Zusammenhang
+
+Die Verteilung der Unfallschwere ist stark unausgewogen:
+- UKATEGORIE 1: 5 Fälle (0,25 \%)
+- UKATEGORIE 2: 306 Fälle (15,30 \%)
+- UKATEGORIE 3: 1.689 Fälle (84,45 \%)
+
+Kurzfazit: Am ehesten hängen Pkw-Beteiligung, Unfallart, Unfalltyp und Fußgängerbeteiligung mit der Unfallschwere zusammen, allerdings insgesamt nur in eher schwacher Ausprägung. Die Grafik bestätigt dieses Muster.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_2/images/fig_9d2e2423-0c72-4d7e-ad32-c74709b01359_1776480232_v1.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 23 - Durchlauf 2 (Versuch 1)}
+    \label{fig:exp2_q23_run2_att1}
+\end{figure}
+
+\clearpage

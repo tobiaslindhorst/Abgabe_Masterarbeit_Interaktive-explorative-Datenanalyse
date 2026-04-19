@@ -1,0 +1,186 @@
+\subsection{Experiment 2 - Frage 23 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp2_q23_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 11.92 s \\
+\textbf{Frage Nr.:} & 23 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. } \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. }
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UKATEGORIE,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    BEZ,
+    LOR_AB_2021,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE
+  FROM accidents
+  WHERE UKATEGORIE IN (1, 2, 3)
+)
+SELECT *
+FROM base
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.stats import chi2_contingency, spearmanr
+
+# Kopie und saubere Typen
+work = df.copy()
+
+# Zielvariable
+severity = 'UKATEGORIE'
+
+# Hilfsfunktion: Cramér's V für kategoriale Merkmale
+def cramers_v(x, y):
+    ct = pd.crosstab(x, y)
+    if ct.shape[0] < 2 or ct.shape[1] < 2:
+        return np.nan
+    chi2 = chi2_contingency(ct)[0]
+    n = ct.to_numpy().sum()
+    r, k = ct.shape
+    return np.sqrt((chi2 / n) / max(1, min(k - 1, r - 1)))
+
+# 1) Deskriptive Kennzahlen nach Unfallschwere
+cat_cols = [c for c in work.columns if c != severity]
+summary_rows = []
+for col in cat_cols:
+    if work[col].nunique(dropna=False) <= 1:
+        continue
+    if work[col].dtype.kind in 'biufc':
+        # Spearman für ordinale/numerische Merkmale
+        corr, p = spearmanr(work[col], work[severity], nan_policy='omit')
+        summary_rows.append({
+            'Merkmal': col,
+            'Metrik': 'Spearman_r',
+            'Wert': corr,
+            'p_value': p,
+            'n_unique': work[col].nunique(dropna=False)
+        })
+    else:
+        v = cramers_v(work[col], work[severity])
+        summary_rows.append({
+            'Merkmal': col,
+            'Metrik': "Cramer's_V",
+            'Wert': v,
+            'p_value': np.nan,
+            'n_unique': work[col].nunique(dropna=False)
+        })
+
+summary = pd.DataFrame(summary_rows)
+summary['abs_Wert'] = summary['Wert'].abs()
+summary = summary.sort_values('abs_Wert', ascending=False)
+
+# 2) Zusätzliche deskriptive Auswertung: Mittelwert der Schwere je Kategorie / Ausprägung
+# Für die wichtigsten Merkmale (Top 6) erstellen wir eine kompakte Tabelle
+important = summary.head(6)['Merkmal'].tolist()
+
+print("Top-Merkmale mit stärkstem Zusammenhang zur Unfallschwere (deskriptiv):")
+print(summary[['Merkmal', 'Metrik', 'Wert', 'p_value']].head(10).to_string(index=False))
+print("\nHinweis: Bei binären/ordinalen Merkmalen ist Spearman sinnvoll; bei kategorialen Merkmalen Cramér's V.")
+
+print("\nUnfallschwere-Verteilung insgesamt:")
+print(work[severity].value_counts(normalize=True).sort_index().rename('Anteil').to_string())
+
+for col in important:
+    print(f"\n--- {col} ---")
+    if work[col].dtype.kind in 'biufc':
+        tmp = work.groupby(col)[severity].agg(['count', 'mean', 'median']).sort_index()
+        print(tmp.to_string())
+    else:
+        tmp = pd.crosstab(work[col], work[severity], normalize='index')
+        print(tmp.to_string())
+
+# 3) Visualisierung der stärksten Zusammenhänge
+plot_df = summary.head(8).copy().sort_values('abs_Wert', ascending=True)
+plt.figure(figsize=(10, 5))
+sns.barplot(data=plot_df, x='Wert', y='Merkmal', hue='Metrik', dodge=False, palette='viridis')
+plt.axvline(0, color='black', linewidth=1)
+plt.title('Stärkste deskriptive Zusammenhänge mit der Unfallschwere')
+plt.xlabel('Zusammenhangsmaß (Spearman r / Cramér\'s V)')
+plt.ylabel('Merkmal')
+plt.legend(title='Metrik', loc='lower right')
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Deskriptiv zeigen sich nur schwache Zusammenhänge zwischen den Merkmalen und der Unfallschwere. Am stärksten korrelieren:
+
+- ISTPKW: Spearman r = 0,120
+- UTYP1: Spearman r = 0,112
+- ISTFUSS: Spearman r = -0,108
+- UART: Spearman r = -0,083
+- ISTKRAD: Spearman r = -0,077
+
+Weitere, aber noch schwächere Zusammenhänge gibt es bei ULICHTVERH, BEZ, UMONAT und LOR\_AB\_2021. Insgesamt sind die Effekte klein, auch wenn einige statistisch signifikant sind.
+
+Die Verteilung der Unfallschwere ist stark auf die höchste Kategorie konzentriert: UKATEGORIE 3 macht 84,45 \% der Fälle aus, Kategorie 2 15,30 \% und Kategorie 1 nur 0,25 \%.
+
+In den Gruppenvergleichen fällt auf:
+- Unfälle mit ISTPKW = 1 haben im Mittel etwas höhere Schwere als ISTPKW = 0.
+- Bei ISTFUSS = 1 und ISTKRAD = 1 ist die mittlere Unfallschwere etwas niedriger.
+- Bei UTYP1 und UART unterscheiden sich die Mittelwerte nur moderat.
+
+Die generierte Grafik unterstützt dieses Bild: Es gibt Unterschiede zwischen den Gruppen, aber keine starken deskriptiven Effekte.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_3/images/fig_55bdce57-c18d-4419-b601-7931ef390281_1776512470_v1.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 23 - Durchlauf 3 (Versuch 1)}
+    \label{fig:exp2_q23_run3_att1}
+\end{figure}
+
+\clearpage

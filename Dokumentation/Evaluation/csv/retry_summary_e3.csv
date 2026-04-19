@@ -1,0 +1,4 @@
+run_number;sql_retries_mean;sql_retries_max;python_retries_mean;python_retries_max
+1;0.0;0.0;0.4;2.0
+2;0.0;0.0;0.486;3.0
+3;0.0;0.0;0.4;3.0

@@ -1,0 +1,11 @@
+backend/.env
+.venv/
+backend/graph/__pycache__
+backend/graph/nodes/__pycache__
+backend/graph/prompts/__pycache__
+backend/graph/schemas/__pycache__
+backend/utils/__pycache__
+backend/tests/__pycache__
+backend/__pycache__
+
+

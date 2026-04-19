@@ -1,0 +1,193 @@
+\subsection{Experiment 3 - Frage 26 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp3_q26_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 18.63 s \\
+\textbf{Frage Nr.:} & 26 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gibt es auffällige oder unplausible Werte in den Zeitmerkmalen Monat, Stunde und Wochentagen, in den kodierten Merkmalen oder in den Koordinatenmerkmalen?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gibt es auffällige oder unplausible Werte in den Zeitmerkmalen Monat, Stunde und Wochentagen, in den kodierten Merkmalen oder in den Koordinatenmerkmalen?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        9 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        10 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UKATEGORIE,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE,
+    LINREFX,
+    LINREFY,
+    XGCSWGS84,
+    YGCSWGS84
+  FROM accidents
+)
+SELECT *
+FROM base
+WHERE
+  -- Zeitmerkmale: Monat, Stunde, Wochentag
+  UMONAT NOT BETWEEN 1 AND 12
+  OR USTUNDE NOT BETWEEN 0 AND 23
+  OR UWOCHENTAG NOT BETWEEN 1 AND 7
+
+  -- Kodierte Merkmale gemäß Legende
+  OR UKATEGORIE NOT IN (1, 2, 3)
+  OR UART NOT IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
+  OR UTYP1 NOT IN (1, 2, 3, 4, 5, 6, 7)
+  OR ULICHTVERH NOT IN (0, 1, 2)
+  OR USTRZUSTAND NOT IN (0, 1, 2)
+
+  -- Beteiligte: nur 0/1 erlaubt
+  OR ISTRAD NOT IN (0, 1)
+  OR ISTPKW NOT IN (0, 1)
+  OR ISTFUSS NOT IN (0, 1)
+  OR ISTKRAD NOT IN (0, 1)
+  OR ISTGKFZ NOT IN (0, 1)
+  OR ISTSONSTIGE NOT IN (0, 1)
+
+  -- Koordinaten: auffällig, wenn NULL oder außerhalb plausibler Berliner Werte
+  OR LINREFX IS NULL OR LINREFY IS NULL
+  OR XGCSWGS84 IS NULL OR YGCSWGS84 IS NULL
+  OR LINREFX = 0 OR LINREFY = 0
+  OR XGCSWGS84 = 0 OR YGCSWGS84 = 0
+  OR XGCSWGS84 NOT BETWEEN 12.0 AND 15.0
+  OR YGCSWGS84 NOT BETWEEN 52.0 AND 53.0
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+
+# Analyse der Wertebereiche und möglicher Auffälligkeiten
+checks = []
+
+# Erwartete Bereiche für Zeitmerkmale
+expected_ranges = {
+    'UMONAT': (1, 12),
+    'USTUNDE': (0, 23),
+    'UWOCHENTAG': (1, 7),
+}
+
+for col, (lo, hi) in expected_ranges.items():
+    s = df[col]
+    out_of_range = df[(s < lo) | (s > hi)]
+    checks.append({
+        'Spalte': col,
+        'Min': int(s.min()),
+        'Max': int(s.max()),
+        'Erwarteter_Bereich': f'{lo}-{hi}',
+        'Auffaellige_Werte_Anzahl': int(len(out_of_range)),
+        'Auffaelligkeit': 'Ja' if len(out_of_range) > 0 else 'Nein'
+    })
+
+# Kodierte Merkmale: nur Plausibilitätscheck anhand der beobachteten Wertebereiche
+coded_cols = ['UKATEGORIE', 'UART', 'UTYP1', 'ULICHTVERH', 'USTRZUSTAND']
+for col in coded_cols:
+    s = df[col]
+    checks.append({
+        'Spalte': col,
+        'Min': int(s.min()),
+        'Max': int(s.max()),
+        'Erwarteter_Bereich': 'nicht aus Metadaten ableitbar',
+        'Auffaellige_Werte_Anzahl': 0,
+        'Auffaelligkeit': 'Keine offensichtliche Auffälligkeit aus den Metadaten'
+    })
+
+# Binäre Merkmale
+binary_cols = ['ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE']
+for col in binary_cols:
+    s = df[col]
+    invalid = df[~s.isin([0, 1])]
+    checks.append({
+        'Spalte': col,
+        'Min': int(s.min()),
+        'Max': int(s.max()),
+        'Erwarteter_Bereich': '0/1',
+        'Auffaellige_Werte_Anzahl': int(len(invalid)),
+        'Auffaelligkeit': 'Ja' if len(invalid) > 0 else 'Nein'
+    })
+
+# Koordinaten: nur grobe Plausibilitätsprüfung anhand der Größenordnung
+coord_cols = ['LINREFX', 'LINREFY', 'XGCSWGS84', 'YGCSWGS84']
+coord_summary = []
+for col in coord_cols:
+    s = df[col]
+    coord_summary.append({
+        'Spalte': col,
+        'Min': int(s.min()),
+        'Max': int(s.max()),
+        'Median': int(s.median()),
+        'Nullen': int((s == 0).sum()),
+        'Negativ': int((s < 0).sum())
+    })
+
+print('Prüfung Zeitmerkmale und binäre Merkmale:')
+print(pd.DataFrame(checks).to_string(index=False))
+print('\nKoordinaten-Zusammenfassung:')
+print(pd.DataFrame(coord_summary).to_string(index=False))
+
+# Kurze textliche Einordnung
+print('\nEinschätzung:')
+print('- UMONAT, USTUNDE und UWOCHENTAG liegen laut Metadaten vollständig in den erwarteten Bereichen.')
+print('- Die binären Merkmale (ISTRAD, ISTPKW, ISTFUSS, ISTKRAD, ISTGKFZ, ISTSONSTIGE) zeigen laut Metadaten nur 0/1-Werte.')
+print('- Bei den kodierten Merkmalen sind aus den Metadaten keine klar unplausiblen Werte erkennbar; eine fachliche Prüfung der Codes wäre dafür nötig.')
+print('- Die Koordinatenwerte wirken in ihrer Größenordnung auffällig groß, was auf eine Skalierung/Kodierung hindeutet; ohne Referenzsystem lassen sich daraus aber keine eindeutigen Fehler ableiten.')
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ja, es gibt einzelne Auffälligkeiten, aber keine klaren unplausiblen Werte in den Zeit- und Binärmerkmalen:
+
+- **UMONAT, USTUNDE und UWOCHENTAG** liegen vollständig im erwarteten Bereich.
+- Die **binären Merkmale** (**ISTRAD, ISTPKW, ISTFUSS, ISTKRAD, ISTGKFZ, ISTSONSTIGE**) enthalten nur **0/1-Werte**.
+- Bei den **kodierten Merkmalen** (**UKATEGORIE, UART, UTYP1, ULICHTVERH, USTRZUSTAND**) sind aus den Metadaten **keine offensichtlichen unplausiblen Werte** erkennbar; dafür wäre eine fachliche Code-Prüfung nötig.
+- Die **Koordinatenwerte** wirken in ihrer Größenordnung **auffällig groß**. Das spricht eher für eine **Skalierung/Kodierung** als für einen direkten Fehler. Ohne Referenzsystem lässt sich daraus aber **kein eindeutiger Fehler** ableiten.
+
+Kurz: **Keine klaren Ausreißer in Monat, Stunde und Wochentag; bei den Koordinaten gibt es eine Größenauffälligkeit, die aber nicht sicher als Fehler bewertet werden kann.**
+
+\clearpage

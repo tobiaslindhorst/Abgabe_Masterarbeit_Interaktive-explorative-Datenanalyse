@@ -1,0 +1,23 @@
+pruefung,anzahl_auffaellig
+LINREFX außerhalb Tukey-Fences,3351
+XGCSWGS84 außerhalb Tukey-Fences,2342
+LINREFY außerhalb Tukey-Fences,2308
+YGCSWGS84 außerhalb Tukey-Fences,2273
+ISTFUSS enthält ungültige Codes,0
+ISTGKFZ enthält ungültige Codes,0
+ISTKRAD enthält ungültige Codes,0
+ISTPKW enthält ungültige Codes,0
+ISTRAD enthält ungültige Codes,0
+ISTSONSTIGE enthält ungültige Codes,0
+LINREFX <= 0,0
+LINREFY <= 0,0
+UART enthält ungültige Codes,0
+UKATEGORIE enthält ungültige Codes,0
+ULICHTVERH enthält ungültige Codes,0
+UMONAT außerhalb 1-12,0
+USTRZUSTAND enthält ungültige Codes,0
+USTUNDE außerhalb 0-23,0
+UTYP1 enthält ungültige Codes,0
+UWOCHENTAG außerhalb 1-7,0
+XGCSWGS84 <= 0,0
+YGCSWGS84 <= 0,0

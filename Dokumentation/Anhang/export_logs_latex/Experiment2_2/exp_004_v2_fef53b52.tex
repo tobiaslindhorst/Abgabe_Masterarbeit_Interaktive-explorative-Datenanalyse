@@ -1,0 +1,59 @@
+\subsection{Experiment 2 - Frage 4 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q4_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 5.41 s \\
+\textbf{Frage Nr.:} & 4 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse zum Anteil schwerer Unfälle an allen erfassten Unfällen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH totals AS (
+  SELECT
+    COUNT(*) AS all_accidents,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents
+  FROM accidents
+)
+SELECT
+  all_accidents,
+  severe_accidents,
+  ROUND(100.0 * severe_accidents / NULLIF(all_accidents, 0), 2) AS severe_share_percent
+FROM totals;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Von insgesamt 23.077 erfassten Unfällen waren 3.472 schwere Unfälle. Das entspricht einem Anteil von 15,05 \%. Damit ist etwa jeder sechste Unfall in den Daten als schwer einzustufen.
+
+\clearpage

@@ -1,0 +1,71 @@
+\subsection{Experiment 1 - Frage 9 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp1_q9_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 6.51 s \\
+\textbf{Frage Nr.:} & 9 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Welche saisonalen Muster zeigen sich bei Unfällen mit Radbeteiligung? Vergleiche dazu die monatlichen Unfallzahlen mit Radbeteiligung zwischen 2020 und 2021.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Welche saisonalen Muster zeigen sich bei Unfällen mit Radbeteiligung? Vergleiche dazu die monatlichen Unfallzahlen mit Radbeteiligung zwischen 2020 und 2021.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH rad_unfaelle AS (
+  SELECT
+    UJAHR,
+    UMONAT
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+    AND ISTRAD = 1
+)
+SELECT
+  UJAHR,
+  UMONAT,
+  COUNT(*) AS unfaelle_mit_radbeteiligung
+FROM rad_unfaelle
+GROUP BY UJAHR, UMONAT
+ORDER BY UJAHR, UMONAT;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die monatlichen Unfallzahlen mit Radbeteiligung zeigen in beiden Jahren ein klares Saisonmuster: Im Winter sind die Werte deutlich niedriger, ab dem Frühjahr steigen sie an und erreichen im Sommer ihre höchsten Werte.
+
+Vergleich 2020 vs. 2021:
+- Januar bis März: 2021 liegt deutlich unter 2020 (z. B. Januar 138 vs. 274, Februar 105 vs. 249).
+- April bis Juni: beide Jahre steigen stark an; 2021 liegt im Mai und Juni nahe an 2020 (Mai 401 vs. 394, Juni 610 vs. 654).
+- Juli bis September: hohe Sommerwerte in beiden Jahren, 2020 insgesamt etwas höher (z. B. August 670 vs. 560).
+- Oktober bis Dezember: erneuter Rückgang, 2021 meist unter 2020.
+
+Die höchsten Monatswerte liegen in beiden Jahren im Sommer, besonders im Juni bis September. Insgesamt ist 2021 in den Wintermonaten schwächer, während die Sommermonate dem Niveau von 2020 recht nahe kommen.
+
+\clearpage

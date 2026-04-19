@@ -1,0 +1,86 @@
+\subsection{Experiment 2 - Frage 35 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp2_q35_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 4.99 s \\
+\textbf{Frage Nr.:} & 35 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Zeige nur Unfälle mit Radbeteiligung.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Zeige nur Unfälle mit Radbeteiligung.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT *
+FROM accidents
+WHERE ISTRAD = 1
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Sicherstellen, dass die Monate in der richtigen Reihenfolge geplottet werden
+plot_df = df.copy()
+plot_df = plot_df.sort_values(['UJAHR', 'UMONAT'])
+
+plt.figure(figsize=(10, 6))
+sns.lineplot(
+    data=plot_df,
+    x='UMONAT',
+    y='accident_count',
+    hue='UJAHR',
+    marker='o'
+)
+
+plt.title('Anzahl der Unfälle pro Monat (2020 vs. 2021)')
+plt.xlabel('Monat')
+plt.ylabel('Anzahl der Unfälle')
+plt.xticks(range(1, 13))
+plt.legend(title='Jahr')
+plt.tight_layout()
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier sind nur die Unfälle mit Radbeteiligung dargestellt.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_3/images/fig_7a843c98-2020-46ae-9b19-15e3bb717f74_1776516106_v1.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 35 - Durchlauf 3 (Versuch 1)}
+    \label{fig:exp2_q35_run3_att1}
+\end{figure}
+
+\clearpage

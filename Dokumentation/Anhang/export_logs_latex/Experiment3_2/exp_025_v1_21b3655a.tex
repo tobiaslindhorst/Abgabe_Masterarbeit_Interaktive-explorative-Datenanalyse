@@ -1,0 +1,130 @@
+\subsection{Experiment 3 - Frage 25 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q25_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 11.17 s \\
+\textbf{Frage Nr.:} & 25 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        9 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        10 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH full_duplicates AS (
+    SELECT 
+        COUNT(*) AS duplicate_rows,
+        COUNT(DISTINCT "﻿OBJECTID") AS distinct_objectids
+    FROM accidents
+    GROUP BY 
+        LAND, BEZ, LOR_AB_2021, UJAHR, UMONAT, USTUNDE, UWOCHENTAG,
+        UKATEGORIE, UART, UTYP1, ULICHTVERH, ISTRAD, ISTPKW, ISTFUSS,
+        ISTKRAD, ISTGKFZ, ISTSONSTIGE, USTRZUSTAND, LINREFX, LINREFY,
+        XGCSWGS84, YGCSWGS84
+    HAVING COUNT(*) > 1
+),
+potential_duplicates AS (
+    SELECT 
+        UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY,
+        COUNT(*) AS duplicate_rows
+    FROM accidents
+    GROUP BY UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY
+    HAVING COUNT(*) > 1
+)
+SELECT 
+    'full_duplicates' AS duplicate_type,
+    duplicate_rows,
+    distinct_objectids,
+    NULL AS UJAHR,
+    NULL AS UMONAT,
+    NULL AS USTUNDE,
+    NULL AS BEZ,
+    NULL AS UTYP1,
+    NULL AS LINREFX,
+    NULL AS LINREFY
+FROM full_duplicates
+UNION ALL
+SELECT 
+    'potential_duplicates' AS duplicate_type,
+    duplicate_rows,
+    NULL AS distinct_objectids,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    BEZ,
+    UTYP1,
+    LINREFX,
+    LINREFY
+FROM potential_duplicates
+ORDER BY duplicate_type, duplicate_rows DESC;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+# Auswertung der Dubletten anhand der vorhandenen Spalten
+# Annahme: df enthält bereits die SQL-Ergebnisse
+
+# 1) Vollständig identische Datenzeilen
+full_dup_rows = int(df.loc[df['duplicate_type'] == 'full_duplicates', 'duplicate_rows'].sum()) if 'duplicate_type' in df.columns else 0
+full_dup_groups = int((df['duplicate_type'] == 'full_duplicates').sum()) if 'duplicate_type' in df.columns else 0
+
+# 2) Potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten
+potential_dup_rows = int(df.loc[df['duplicate_type'] == 'potential_duplicates', 'duplicate_rows'].sum()) if 'duplicate_type' in df.columns else 0
+potential_dup_groups = int((df['duplicate_type'] == 'potential_duplicates').sum()) if 'duplicate_type' in df.columns else 0
+
+# 3) Ausgabe
+print(f"Vollständig identische Datenzeilen vorhanden: {'Ja' if full_dup_rows > 0 else 'Nein'}")
+print(f"Anzahl betroffener Zeilen (vollständige Dubletten): {full_dup_rows}")
+print(f"Anzahl Dubletten-Gruppen (vollständige Dubletten): {full_dup_groups}")
+print()
+print(f"Potenzielle Dubletten anhand Jahr/Monat/Stunde/Bezirk/Unfalltyp/Koordinaten vorhanden: {'Ja' if potential_dup_rows > 0 else 'Nein'}")
+print(f"Anzahl betroffener Zeilen (potenzielle Dubletten): {potential_dup_rows}")
+print(f"Anzahl Dubletten-Gruppen (potenzielle Dubletten): {potential_dup_groups}")
+
+# Optional: kompakte Übersicht der vorhandenen Ergebniszeilen
+cols = [c for c in ['duplicate_type', 'duplicate_rows', 'distinct_objectids', 'UJAHR', 'UMONAT', 'USTUNDE', 'BEZ', 'UTYP1', 'LINREFX', 'LINREFY'] if c in df.columns]
+print("\nDetailübersicht:")
+print(df[cols].to_string(index=False))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ja, es gibt vollständig identische Datenzeilen im Datensatz.
+
+- Vollständige Dubletten: 4 betroffene Zeilen in 2 Dubletten-Gruppen
+- Potenzielle Dubletten nach Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten: 6 betroffene Zeilen in 3 Dubletten-Gruppen
+
+Damit sind sowohl exakte Dubletten als auch inhaltlich sehr ähnliche Datensätze vorhanden.
+
+\clearpage

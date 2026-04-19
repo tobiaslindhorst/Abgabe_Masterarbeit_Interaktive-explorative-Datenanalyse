@@ -1,0 +1,103 @@
+\subsection{Experiment 1 - Frage 30 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp1_q30_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 10.78 s \\
+\textbf{Frage Nr.:} & 30 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Welche Lebensweltlich orientierten Räume weisen einen Anteil schwerer Unfälle auf, der mindestens 10 Prozentpunkte über oder unter dem Berliner Durchschnitt liegt? Berücksichtige nur Räume mit mindestens 30 Unfällen.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Welche Lebensweltlich orientierten Räume weisen einen Anteil schwerer Unfälle auf, der mindestens 10 Prozentpunkte über oder unter dem Berliner Durchschnitt liegt? Berücksichtige nur Räume mit mindestens 30 Unfällen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH lor_stats AS (
+    SELECT
+        LOR_AB_2021,
+        COUNT(*) AS total_accidents,
+        SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents,
+        1.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*) AS severe_share
+    FROM accidents
+    WHERE LOR_AB_2021 IS NOT NULL
+    GROUP BY LOR_AB_2021
+), berlin_avg AS (
+    SELECT
+        1.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*) AS berlin_severe_share
+    FROM accidents
+    WHERE LOR_AB_2021 IS NOT NULL
+)
+SELECT
+    l.LOR_AB_2021,
+    l.total_accidents,
+    l.severe_accidents,
+    ROUND(l.severe_share * 100, 2) AS severe_share_percent,
+    ROUND(b.berlin_severe_share * 100, 2) AS berlin_average_percent,
+    ROUND((l.severe_share - b.berlin_severe_share) * 100, 2) AS difference_percentage_points
+FROM lor_stats l
+CROSS JOIN berlin_avg b
+WHERE l.total_accidents >= 30
+  AND ABS(l.severe_share - b.berlin_severe_share) >= 0.10
+ORDER BY difference_percentage_points DESC, l.LOR_AB_2021;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Folgende Lebensweltlich orientierten Räume (LOR) weichen beim Anteil schwerer Unfälle um mindestens 10 Prozentpunkte vom Berliner Durchschnitt (15,05 \%) ab und haben jeweils mindestens 30 Unfälle:
+
+**Über dem Berliner Durchschnitt:**
+- **5100315**: 46 Unfälle, davon 19 schwer; **41,3 \%** schwerer Unfälle (**+26,26 Prozentpunkte**)
+- **10100312**: 55 Unfälle, davon 19 schwer; **34,55 \%** (**+19,50 PP**)
+- **6400735**: 70 Unfälle, davon 23 schwer; **32,86 \%** (**+17,81 PP**)
+- **8200730**: 39 Unfälle, davon 12 schwer; **30,77 \%** (**+15,72 PP**)
+- **11200411**: 56 Unfälle, davon 17 schwer; **30,36 \%** (**+15,31 PP**)
+- **3100103**: 40 Unfälle, davon 12 schwer; **30,00 \%** (**+14,95 PP**)
+- **10100206**: 41 Unfälle, davon 12 schwer; **29,27 \%** (**+14,22 PP**)
+- **3200309**: 35 Unfälle, davon 10 schwer; **28,57 \%** (**+13,52 PP**)
+- **6300634**: 46 Unfälle, davon 13 schwer; **28,26 \%** (**+13,21 PP**)
+- **7501134**: 39 Unfälle, davon 11 schwer; **28,21 \%** (**+13,16 PP**)
+- **5100209**: 36 Unfälle, davon 10 schwer; **27,78 \%** (**+12,73 PP**)
+- **6400838**: 47 Unfälle, davon 13 schwer; **27,66 \%** (**+12,61 PP**)
+- **11200512**: 33 Unfälle, davon 9 schwer; **27,27 \%** (**+12,23 PP**)
+- **5200423**: 48 Unfälle, davon 13 schwer; **27,08 \%** (**+12,04 PP**)
+- **6200422**: 45 Unfälle, davon 12 schwer; **26,67 \%** (**+11,62 PP**)
+- **4200207**: 34 Unfälle, davon 9 schwer; **26,47 \%** (**+11,42 PP**)
+- **3400620**: 54 Unfälle, davon 14 schwer; **25,93 \%** (**+10,88 PP**)
+- **6200312**: 39 Unfälle, davon 10 schwer; **25,64 \%** (**+10,59 PP**)
+
+**Unter dem Berliner Durchschnitt:**
+- **8200726**: 40 Unfälle, davon 2 schwer; **5,0 \%** schwerer Unfälle (**-10,05 Prozentpunkte**)
+- **1200623**: 48 Unfälle, davon 2 schwer; **4,17 \%** (**-10,88 PP**)
+- **2200212**: 43 Unfälle, davon 1 schwer; **2,33 \%** (**-12,72 PP**)
+- **2200211**: 44 Unfälle, davon 1 schwer; **2,27 \%** (**-12,77 PP**)
+- **1401047**: 48 Unfälle, davon 1 schwer; **2,08 \%** (**-12,96 PP**)
+- **6400841**: 30 Unfälle, davon 0 schwer; **0,0 \%** (**-15,05 PP**)
+
+\clearpage

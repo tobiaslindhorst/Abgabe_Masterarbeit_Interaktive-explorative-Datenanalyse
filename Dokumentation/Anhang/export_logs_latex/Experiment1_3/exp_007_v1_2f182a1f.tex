@@ -1,0 +1,74 @@
+\subsection{Experiment 1 - Frage 7 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp1_q7_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 7.62 s \\
+\textbf{Frage Nr.:} & 7 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bestimme getrennt für das Morgenfenster 7-9 Uhr und das Nachmittagsfenster 16-18 Uhr die Stunde mit der höchsten Unfallzahl.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bestimme getrennt für das Morgenfenster 7-9 Uhr und das Nachmittagsfenster 16-18 Uhr die Stunde mit der höchsten Unfallzahl.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH hourly_counts AS (
+  SELECT
+    CASE
+      WHEN USTUNDE BETWEEN 7 AND 9 THEN 'Morgenfenster 7-9'
+      WHEN USTUNDE BETWEEN 16 AND 18 THEN 'Nachmittagsfenster 16-18'
+    END AS fenster,
+    USTUNDE,
+    COUNT(*) AS unfallzahl
+  FROM accidents
+  WHERE (USTUNDE BETWEEN 7 AND 9 OR USTUNDE BETWEEN 16 AND 18)
+  GROUP BY fenster, USTUNDE
+), ranked AS (
+  SELECT
+    fenster,
+    USTUNDE,
+    unfallzahl,
+    ROW_NUMBER() OVER (PARTITION BY fenster ORDER BY unfallzahl DESC, USTUNDE ASC) AS rn
+  FROM hourly_counts
+)
+SELECT
+  fenster,
+  USTUNDE AS stunde_mit_den_meisten_unfaellen,
+  unfallzahl
+FROM ranked
+WHERE rn = 1
+ORDER BY fenster;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Im Morgenfenster 7–9 Uhr liegt die höchste Unfallzahl in der Stunde 8 Uhr mit 1207 Unfällen. Im Nachmittagsfenster 16–18 Uhr liegt die höchste Unfallzahl in der Stunde 16 Uhr mit 1931 Unfällen.
+
+\clearpage

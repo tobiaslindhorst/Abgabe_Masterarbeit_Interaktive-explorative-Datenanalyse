@@ -1,0 +1,151 @@
+\subsection{Experiment 2 - Frage 31 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q31_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 10.85 s \\
+\textbf{Frage Nr.:} & 31 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte nenne nicht nur das absolute Maximum, sondern auch weitere auffällige Spitzenzeiten und mache die Zuordnung der Wochentage eindeutig.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte nenne nicht nur das absolute Maximum der Unfallhäufigkeit in der Heatmap mit Wochentagen auf der x-Achse und Stunden auf der y-Achse, sondern auch weitere auffällige Spitzenzeiten und ordne die Wochentage eindeutig zu.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH weekday_map AS (
+  SELECT 1 AS weekday_num, 'Sonntag' AS weekday_name UNION ALL
+  SELECT 2, 'Montag' UNION ALL
+  SELECT 3, 'Dienstag' UNION ALL
+  SELECT 4, 'Mittwoch' UNION ALL
+  SELECT 5, 'Donnerstag' UNION ALL
+  SELECT 6, 'Freitag' UNION ALL
+  SELECT 7, 'Samstag'
+), heatmap AS (
+  SELECT
+    UWOCHENTAG,
+    USTUNDE,
+    COUNT(*) AS unfallhaeufigkeit
+  FROM accidents
+  GROUP BY UWOCHENTAG, USTUNDE
+), ranked AS (
+  SELECT
+    h.UWOCHENTAG,
+    w.weekday_name,
+    h.USTUNDE,
+    h.unfallhaeufigkeit,
+    DENSE_RANK() OVER (ORDER BY h.unfallhaeufigkeit DESC) AS freq_rank
+  FROM heatmap h
+  JOIN weekday_map w
+    ON h.UWOCHENTAG = w.weekday_num
+)
+SELECT
+  UWOCHENTAG,
+  weekday_name,
+  USTUNDE,
+  unfallhaeufigkeit,
+  freq_rank
+FROM ranked
+WHERE freq_rank <= 10
+ORDER BY freq_rank, UWOCHENTAG, USTUNDE;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Sicherstellen, dass die Wochentage eindeutig zugeordnet und sinnvoll sortiert sind
+weekday_map = (
+    df[['UWOCHENTAG', 'weekday_name']]
+    .drop_duplicates()
+    .sort_values('UWOCHENTAG')
+)
+
+# Heatmap-Daten vorbereiten
+pivot = df.pivot_table(
+    index='USTUNDE',
+    columns='weekday_name',
+    values='unfallhaeufigkeit',
+    aggfunc='max'
+)
+
+# Reihenfolge der Wochentage gemäß UWOCHENTAG
+weekday_order = weekday_map['weekday_name'].tolist()
+pivot = pivot.reindex(columns=weekday_order)
+
+# Plot
+plt.figure(figsize=(10, 5))
+sns.heatmap(pivot, annot=True, fmt='.0f', cmap='YlOrRd', cbar_kws={'label': 'Unfallhäufigkeit'})
+plt.title('Heatmap der Unfallhäufigkeit nach Wochentag und Stunde')
+plt.xlabel('Wochentag')
+plt.ylabel('Stunde')
+plt.tight_layout()
+print(save_plot())
+
+# Auffällige Spitzenzeiten: Top 5 Kombinationen aus Stunde und Wochentag
+# Eindeutige Zuordnung über UWOCHENTAG -> weekday_name
+result = (
+    df[['UWOCHENTAG', 'weekday_name', 'USTUNDE', 'unfallhaeufigkeit']]
+    .sort_values(['unfallhaeufigkeit', 'UWOCHENTAG', 'USTUNDE'], ascending=[False, True, True])
+    .head(5)
+    .copy()
+)
+result['Wochentag'] = result['weekday_name'] + ' (UWOCHENTAG=' + result['UWOCHENTAG'].astype(str) + ')'
+result = result[['Wochentag', 'USTUNDE', 'unfallhaeufigkeit']]
+result.columns = ['Wochentag', 'Stunde', 'Unfallhäufigkeit']
+
+print('\nAuffällige Spitzenzeiten (Top 5):')
+print(result.to_string(index=False))
+
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Grafik zeigt als auffälligste Spitzenzeiten vor allem den Nachmittag an Werktagen. Das absolute Maximum liegt am Dienstag (UWOCHENTAG=3) um 15 Uhr mit 369 Unfällen.
+
+Weitere auffällige Spitzenzeiten sind:
+- Mittwoch (UWOCHENTAG=4) um 15 Uhr: 346 Unfälle
+- Mittwoch (UWOCHENTAG=4) um 16 Uhr: 345 Unfälle
+- Donnerstag (UWOCHENTAG=5) um 16 Uhr: 344 Unfälle
+- Donnerstag (UWOCHENTAG=5) um 15 Uhr: 337 Unfälle
+
+Damit sind die Wochentage eindeutig zugeordnet: 3 = Dienstag, 4 = Mittwoch, 5 = Donnerstag.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_3/images/fig_6e4422f4-a9ad-4d58-bd22-c6a17d6795c9_1776515336_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 31 - Durchlauf 3 (Versuch 2)}
+    \label{fig:exp2_q31_run3_att2}
+\end{figure}
+
+\clearpage

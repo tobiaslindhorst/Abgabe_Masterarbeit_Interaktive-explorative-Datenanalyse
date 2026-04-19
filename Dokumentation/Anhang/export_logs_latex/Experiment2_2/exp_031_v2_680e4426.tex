@@ -1,0 +1,104 @@
+\subsection{Experiment 2 - Frage 31 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q31_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 9.59 s \\
+\textbf{Frage Nr.:} & 31 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Überprüfe die Kodierung der Wochentage und gebe die Bezeichnung als Achsenbeschriftung an.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Überprüfe die Kodierung der Wochentage und gib die Bezeichnungen als Achsenbeschriftung für die Heatmap an.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  UWOCHENTAG,
+  CASE UWOCHENTAG
+    WHEN 1 THEN 'Sonntag'
+    WHEN 2 THEN 'Montag'
+    WHEN 3 THEN 'Dienstag'
+    WHEN 4 THEN 'Mittwoch'
+    WHEN 5 THEN 'Donnerstag'
+    WHEN 6 THEN 'Freitag'
+    WHEN 7 THEN 'Samstag'
+  END AS Wochentag_Bezeichnung,
+  COUNT(*) AS Unfallanzahl
+FROM accidents
+WHERE UWOCHENTAG BETWEEN 1 AND 7
+GROUP BY UWOCHENTAG
+ORDER BY UWOCHENTAG;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Kodierung der Wochentage prüfen und Bezeichnungen als Achsenbeschriftung verwenden
+# Erwartung: UWOCHENTAG = 1..7, sortiert nach Kodierung
+plot_df = df.sort_values('UWOCHENTAG').copy()
+
+# Heatmap-Daten vorbereiten (eine Zeile, damit die Wochentage als Achsenbeschriftung sichtbar sind)
+heatmap_data = plot_df[['Unfallanzahl']].T
+heatmap_data.columns = plot_df['Wochentag_Bezeichnung']
+
+plt.figure(figsize=(10, 2.5))
+sns.heatmap(
+    heatmap_data,
+    annot=True,
+    fmt='d',
+    cmap='YlOrRd',
+    cbar=True,
+    linewidths=0.5
+)
+plt.title('Unfallanzahl nach Wochentag')
+plt.xlabel('Wochentag')
+plt.ylabel('Kennzahl')
+plt.xticks(rotation=45, ha='right')
+plt.yticks(rotation=0)
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Wochentage wurden korrekt kodiert und als Achsenbeschriftung in der Heatmap mit den Bezeichnungen dargestellt.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_2/images/fig_680e4426-0e6a-4fc0-ba76-6b1598cd0ff0_1776483112_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 31 - Durchlauf 2 (Versuch 2)}
+    \label{fig:exp2_q31_run2_att2}
+\end{figure}
+
+\clearpage

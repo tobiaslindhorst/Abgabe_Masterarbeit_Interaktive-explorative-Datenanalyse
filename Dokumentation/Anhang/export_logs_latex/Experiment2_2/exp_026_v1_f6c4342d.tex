@@ -1,0 +1,193 @@
+\subsection{Experiment 2 - Frage 26 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q26_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 13.36 s \\
+\textbf{Frage Nr.:} & 26 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gibt es auffällige oder unplausible Werte in den Zeitmerkmalen Monat, Stunde und Wochentagen, in den kodierten Merkmalen oder in den Koordinatenmerkmalen?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gibt es auffällige oder unplausible Werte in den Zeitmerkmalen Monat, Stunde und Wochentagen, in den kodierten Merkmalen oder in den Koordinatenmerkmalen?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UKATEGORIE,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE,
+    LINREFX,
+    LINREFY,
+    XGCSWGS84,
+    YGCSWGS84
+  FROM accidents
+)
+SELECT *
+FROM base
+WHERE
+  -- Zeitmerkmale: Monat, Stunde, Wochentag
+  UMONAT NOT BETWEEN 1 AND 12
+  OR USTUNDE NOT BETWEEN 0 AND 23
+  OR UWOCHENTAG NOT BETWEEN 1 AND 7
+
+  -- Kodierte Merkmale: nur erlaubte Werte laut Legende
+  OR UKATEGORIE NOT IN (1, 2, 3)
+  OR UART NOT IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
+  OR UTYP1 NOT IN (1, 2, 3, 4, 5, 6, 7)
+  OR ULICHTVERH NOT IN (0, 1, 2)
+  OR USTRZUSTAND NOT IN (0, 1, 2)
+
+  -- Beteiligte: nur 0/1 erlaubt
+  OR ISTRAD NOT IN (0, 1)
+  OR ISTPKW NOT IN (0, 1)
+  OR ISTFUSS NOT IN (0, 1)
+  OR ISTKRAD NOT IN (0, 1)
+  OR ISTGKFZ NOT IN (0, 1)
+  OR ISTSONSTIGE NOT IN (0, 1)
+
+  -- Koordinaten: fehlend oder offensichtlich unplausibel
+  OR LINREFX IS NULL OR LINREFY IS NULL
+  OR XGCSWGS84 IS NULL OR YGCSWGS84 IS NULL
+  OR LINREFX = 0 OR LINREFY = 0
+  OR XGCSWGS84 = 0 OR YGCSWGS84 = 0
+  OR ABS(XGCSWGS84) > 180 OR ABS(YGCSWGS84) > 90
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+
+# Analyse der Wertebereiche und möglicher Auffälligkeiten
+checks = []
+
+# Erwartete Bereiche aus den Metadaten
+expected_ranges = {
+    'UMONAT': (1, 12),
+    'USTUNDE': (0, 23),
+    'UWOCHENTAG': (1, 7),
+    'UKATEGORIE': (1, 3),
+    'UART': (0, 9),
+    'UTYP1': (1, 7),
+    'ULICHTVERH': (0, 2),
+    'USTRZUSTAND': (0, 2),
+    'ISTRAD': (0, 1),
+    'ISTPKW': (0, 1),
+    'ISTFUSS': (0, 1),
+    'ISTKRAD': (0, 1),
+    'ISTGKFZ': (0, 1),
+    'ISTSONSTIGE': (0, 1),
+}
+
+for col, (lo, hi) in expected_ranges.items():
+    if col in df.columns:
+        s = df[col]
+        out_of_range = df[(s < lo) | (s > hi)]
+        checks.append({
+            'Spalte': col,
+            'Erwarteter_Bereich': f'[{lo}, {hi}]',
+            'Min': int(s.min()),
+            'Max': int(s.max()),
+            'Auffaellige_Werte_Anzahl': int(len(out_of_range)),
+            'Beispiele': sorted(out_of_range[col].dropna().unique().tolist())[:10]
+        })
+
+summary = pd.DataFrame(checks)
+
+# Koordinaten: nur Plausibilitätscheck anhand der Größenordnung und fehlender Werte
+coord_cols = ['LINREFX', 'LINREFY', 'XGCSWGS84', 'YGCSWGS84']
+coord_summary = []
+for col in coord_cols:
+    if col in df.columns:
+        s = df[col]
+        coord_summary.append({
+            'Spalte': col,
+            'Min': int(s.min()),
+            'Max': int(s.max()),
+            'NaN': int(s.isna().sum()),
+            '0_Werte': int((s == 0).sum()),
+            'Negativ': int((s < 0).sum())
+        })
+coord_summary = pd.DataFrame(coord_summary)
+
+# Textliche Bewertung
+print('Prüfung der Zeit-, kodierten und Koordinatenmerkmale')
+print('---------------------------------------------------')
+print('\n1) Zeit- und kodierte Merkmale:')
+print(summary.to_string(index=False))
+
+# Auffälligkeiten zusammenfassen
+issues = []
+for _, row in summary.iterrows():
+    if row['Auffaellige_Werte_Anzahl'] > 0:
+        issues.append(f"{row['Spalte']}: {row['Auffaellige_Werte_Anzahl']} Werte außerhalb {row['Erwarteter_Bereich']} (Beispiele: {row['Beispiele']})")
+
+print('\n2) Koordinatenmerkmale:')
+print(coord_summary.to_string(index=False))
+
+# Interpretation basierend auf den vorhandenen Metadaten
+print('\n3) Einschätzung:')
+if issues:
+    print('Es wurden auffällige Werte gefunden:')
+    for issue in issues:
+        print(f'- {issue}')
+else:
+    print('In den Zeitmerkmalen und kodierten Merkmalen sind anhand der angegebenen Wertebereiche keine unplausiblen Werte erkennbar.')
+
+print('Bei den Koordinaten fallen keine negativen Werte oder fehlenden Werte auf; die sehr großen Integer-Werte wirken wie skaliert/ohne Dezimalpunkt gespeichert. Ohne Referenzsystem oder Skalierungsinfo lässt sich daraus allein keine Unplausibilität sicher ableiten.')
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ja, es gibt nach der Prüfung keine auffälligen oder unplausiblen Werte in den Zeitmerkmalen und kodierten Merkmalen: Alle Werte liegen in den erwarteten Bereichen.
+
+- UMONAT: 1–12, keine Auffälligkeiten
+- USTUNDE: 0–23, keine Auffälligkeiten
+- UWOCHENTAG: 1–7, keine Auffälligkeiten
+- UKATEGORIE, UART, UTYP1, ULICHTVERH, USTRZUSTAND sowie die binären Merkmale: jeweils innerhalb der erwarteten Kodierungen
+
+Bei den Koordinatenmerkmalen sind ebenfalls keine negativen oder fehlenden Werte auffällig. Die sehr großen Zahlenwerte wirken allerdings wie skaliert bzw. ohne Dezimalpunkt gespeichert. Ohne Angaben zum Referenzsystem oder zur Skalierung lässt sich daraus allein keine sichere Unplausibilität ableiten.
+
+\clearpage

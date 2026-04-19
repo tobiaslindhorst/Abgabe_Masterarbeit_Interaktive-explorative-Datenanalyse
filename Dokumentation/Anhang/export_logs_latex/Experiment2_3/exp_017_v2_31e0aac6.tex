@@ -1,0 +1,81 @@
+\subsection{Experiment 2 - Frage 17 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q17_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.02 s \\
+\textbf{Frage Nr.:} & 17 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung der fünf Lebensweltlich orientierten Räume (LOR\_ab\_2021) mit den höchsten Unfallzahlen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH lor_counts AS (
+  SELECT
+    LOR_AB_2021,
+    COUNT(*) AS unfallzahl
+  FROM accidents
+  WHERE LOR_AB_2021 IS NOT NULL
+  GROUP BY LOR_AB_2021
+), top5 AS (
+  SELECT
+    LOR_AB_2021,
+    unfallzahl,
+    ROW_NUMBER() OVER (ORDER BY unfallzahl DESC, LOR_AB_2021) AS rn
+  FROM lor_counts
+)
+SELECT
+  t.LOR_AB_2021,
+  t.unfallzahl,
+  CASE
+    WHEN t.rn = 1 THEN 'Höchste Unfallzahl; besonders belasteter LOR mit sehr hoher Unfallhäufigkeit.'
+    WHEN t.rn = 2 THEN 'Zweitplatzierter LOR; ebenfalls deutlich unfallbelastet.'
+    WHEN t.rn = 3 THEN 'Drittplatzierter LOR; hohe Unfallzahlen, aber etwas unter den Spitzenwerten.'
+    WHEN t.rn = 4 THEN 'Vierter LOR im Ranking; weiterhin überdurchschnittlich unfallbelastet.'
+    WHEN t.rn = 5 THEN 'Fünfter LOR im Ranking; noch klar erhöhte Unfallhäufigkeit.'
+  END AS inhaltliche_einordnung
+FROM top5 t
+WHERE t.rn <= 5
+ORDER BY t.rn;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist die kurze inhaltliche Einordnung der fünf LOR mit den höchsten Unfallzahlen:
+
+1. **LOR 1100310** – **307 Unfälle**: Höchste Unfallzahl; besonders belasteter LOR mit sehr hoher Unfallhäufigkeit.
+2. **LOR 1100102** – **204 Unfälle**: Zweitplatzierter LOR; ebenfalls deutlich unfallbelastet.
+3. **LOR 1300836** – **189 Unfälle**: Drittplatzierter LOR; hohe Unfallzahlen, aber etwas unter den Spitzenwerten.
+4. **LOR 4100101** – **184 Unfälle**: Vierter LOR im Ranking; weiterhin überdurchschnittlich unfallbelastet.
+5. **LOR 1100309** – **169 Unfälle**: Fünfter LOR im Ranking; noch klar erhöhte Unfallhäufigkeit.
+
+\clearpage

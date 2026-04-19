@@ -1,0 +1,71 @@
+\subsection{Experiment 1 - Frage 16 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp1_q16_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 5.58 s \\
+\textbf{Frage Nr.:} & 16 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie verändert sich der Anteil der Unfälle bei winterglatter Fahrbahn in den Wintermonaten zwischen 2020 und 2021? Berücksichtige Dezember, Januar und Februar als Wintermonate.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie verändert sich der Anteil der Unfälle bei winterglatter Fahrbahn in den Wintermonaten zwischen 2020 und 2021? Berücksichtige Dezember, Januar und Februar als Wintermonate.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH winter_accidents AS (
+  SELECT
+    UJAHR,
+    CASE
+      WHEN UMONAT IN (12, 1, 2) THEN 1
+      ELSE 0
+    END AS is_winter_month,
+    CASE
+      WHEN USTRZUSTAND = 2 THEN 1
+      ELSE 0
+    END AS is_winter_glare
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+)
+SELECT
+  UJAHR,
+  COUNT(*) AS total_accidents,
+  SUM(is_winter_glare) AS winter_glare_accidents,
+  ROUND(100.0 * SUM(is_winter_glare) / COUNT(*), 2) AS winter_glare_share_percent
+FROM winter_accidents
+WHERE is_winter_month = 1
+GROUP BY UJAHR
+ORDER BY UJAHR;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Der Anteil der Unfälle bei winterglatter Fahrbahn in den Wintermonaten (Dezember, Januar, Februar) ist von 0,86 \% im Jahr 2020 auf 9,52 \% im Jahr 2021 gestiegen. Das entspricht einem Anstieg um 8,66 Prozentpunkte.
+
+\clearpage

@@ -1,0 +1,11 @@
+UART,unfallart,anzahl_unfaelle,anteil_prozent
+5,Zusammenstoß mit einbiegendem/kreuzendem Fahrzeug,8987,38.94353685487715
+2,Zusammenstoß mit vorausfahrendem/wartendem Fahrzeug,4123,17.866273779087404
+0,Unfall anderer Art,3303,14.312952290159032
+6,Zusammenstoß zwischen Fahrzeug und Fußgänger,2642,11.448628504571651
+1,Zusammenstoß mit anfahrendem/anhaltendem/ruhendem Fahrzeug,1918,8.311305628981236
+3,Zusammenstoß mit seitlich in gleicher Richtung fahrendem Fahrzeug,1271,5.5076483078389735
+4,Zusammenstoß mit entgegenkommendem Fahrzeug,324,1.4039953200156
+8,Abkommen von Fahrbahn nach rechts,242,1.048663171122763
+9,Abkommen von Fahrbahn nach links,222,0.9619967933440222
+7,Aufprall auf Fahrbahnhindernis,45,0.19499935000216667

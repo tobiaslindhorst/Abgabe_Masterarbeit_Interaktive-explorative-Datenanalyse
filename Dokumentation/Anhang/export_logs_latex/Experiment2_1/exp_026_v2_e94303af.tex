@@ -1,0 +1,240 @@
+\subsection{Experiment 2 - Frage 26 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q26_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 8.41 s \\
+\textbf{Frage Nr.:} & 26 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Überprüfe nicht nur auf ungültige Wertebereiche, sondern auch auf auffällige Extremwerte} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Überprüfe nicht nur auf ungültige Wertebereiche, sondern auch auf auffällige Extremwerte in den Zeitmerkmalen Monat, Stunde und Wochentage, in den kodierten Merkmalen oder in den Koordinatenmerkmalen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: False \\
+        6 & \texttt{agent\_refusal} & - \\
+\end{longtable}
+
+\subsubsection*{2. Fehlgeschlagene Validierungen (Self-Correction)}
+\textbf{Fehlgeschlagenes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    OBJECTID,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UKATEGORIE,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE,
+    BEZ,
+    LOR_AB_2021,
+    LINREFX,
+    LINREFY,
+    XGCSWGS84,
+    YGCSWGS84,
+    CASE WHEN UMONAT NOT BETWEEN 1 AND 12 THEN 1 ELSE 0 END AS invalid_month,
+    CASE WHEN USTUNDE NOT BETWEEN 0 AND 23 THEN 1 ELSE 0 END AS invalid_hour,
+    CASE WHEN UWOCHENTAG NOT BETWEEN 1 AND 7 THEN 1 ELSE 0 END AS invalid_weekday,
+    CASE WHEN UKATEGORIE NOT IN (1,2,3) THEN 1 ELSE 0 END AS invalid_ukategorie,
+    CASE WHEN UART NOT IN (0,1,2,3,4,5,6,7,8,9) THEN 1 ELSE 0 END AS invalid_uart,
+    CASE WHEN UTYP1 NOT IN (1,2,3,4,5,6,7) THEN 1 ELSE 0 END AS invalid_utyp1,
+    CASE WHEN ULICHTVERH NOT IN (0,1,2) THEN 1 ELSE 0 END AS invalid_licht,
+    CASE WHEN USTRZUSTAND NOT IN (0,1,2) THEN 1 ELSE 0 END AS invalid_strzustand,
+    CASE WHEN ISTRAD NOT IN (0,1) THEN 1 ELSE 0 END AS invalid_istrad,
+    CASE WHEN ISTPKW NOT IN (0,1) THEN 1 ELSE 0 END AS invalid_istpkw,
+    CASE WHEN ISTFUSS NOT IN (0,1) THEN 1 ELSE 0 END AS invalid_istfuss,
+    CASE WHEN ISTKRAD NOT IN (0,1) THEN 1 ELSE 0 END AS invalid_istkrad,
+    CASE WHEN ISTGKFZ NOT IN (0,1) THEN 1 ELSE 0 END AS invalid_istgkfz,
+    CASE WHEN ISTSONSTIGE NOT IN (0,1) THEN 1 ELSE 0 END AS invalid_istsonstige,
+    CASE WHEN LINREFX IS NOT NULL AND (LINREFX < 0 OR LINREFX > 1000000) THEN 1 ELSE 0 END AS extreme_linrefx,
+    CASE WHEN LINREFY IS NOT NULL AND (LINREFY < 0 OR LINREFY > 1000000) THEN 1 ELSE 0 END AS extreme_linrefy,
+    CASE WHEN XGCSWGS84 IS NOT NULL AND (XGCSWGS84 < 5 OR XGCSWGS84 > 20) THEN 1 ELSE 0 END AS extreme_xgcs,
+    CASE WHEN YGCSWGS84 IS NOT NULL AND (YGCSWGS84 < 45 OR YGCSWGS84 > 60) THEN 1 ELSE 0 END AS extreme_ygcs
+  FROM accidents
+)
+SELECT
+  OBJECTID,
+  UJAHR,
+  UMONAT,
+  USTUNDE,
+  UWOCHENTAG,
+  UKATEGORIE,
+  UART,
+  UTYP1,
+  ULICHTVERH,
+  USTRZUSTAND,
+  ISTRAD,
+  ISTPKW,
+  ISTFUSS,
+  ISTKRAD,
+  ISTGKFZ,
+  ISTSONSTIGE,
+  BEZ,
+  LOR_AB_2021,
+  LINREFX,
+  LINREFY,
+  XGCSWGS84,
+  YGCSWGS84,
+  invalid_month,
+  invalid_hour,
+  invalid_weekday,
+  invalid_ukategorie,
+  invalid_uart,
+  invalid_utyp1,
+  invalid_licht,
+  invalid_strzustand,
+  invalid_istrad,
+  invalid_istpkw,
+  invalid_istfuss,
+  invalid_istkrad,
+  invalid_istgkfz,
+  invalid_istsonstige,
+  extreme_linrefx,
+  extreme_linrefy,
+  extreme_xgcs,
+  extreme_ygcs
+FROM base
+WHERE
+  invalid_month = 1 OR invalid_hour = 1 OR invalid_weekday = 1 OR
+  invalid_ukategorie = 1 OR invalid_uart = 1 OR invalid_utyp1 = 1 OR
+  invalid_licht = 1 OR invalid_strzustand = 1 OR
+  invalid_istrad = 1 OR invalid_istpkw = 1 OR invalid_istfuss = 1 OR
+  invalid_istkrad = 1 OR invalid_istgkfz = 1 OR invalid_istsonstige = 1 OR
+  extreme_linrefx = 1 OR extreme_linrefy = 1 OR extreme_xgcs = 1 OR extreme_ygcs = 1
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Feedback:} \textit{SQL Error: Execution failed on sql 'WITH base AS (
+  SELECT
+    OBJECTID,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UKATEGORIE,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE,
+    BEZ,
+    LOR\_AB\_2021,
+    LINREFX,
+    LINREFY,
+    XGCSWGS84,
+    YGCSWGS84,
+    CASE WHEN UMONAT NOT BETWEEN 1 AND 12 THEN 1 ELSE 0 END AS invalid\_month,
+    CASE WHEN USTUNDE NOT BETWEEN 0 AND 23 THEN 1 ELSE 0 END AS invalid\_hour,
+    CASE WHEN UWOCHENTAG NOT BETWEEN 1 AND 7 THEN 1 ELSE 0 END AS invalid\_weekday,
+    CASE WHEN UKATEGORIE NOT IN (1,2,3) THEN 1 ELSE 0 END AS invalid\_ukategorie,
+    CASE WHEN UART NOT IN (0,1,2,3,4,5,6,7,8,9) THEN 1 ELSE 0 END AS invalid\_uart,
+    CASE WHEN UTYP1 NOT IN (1,2,3,4,5,6,7) THEN 1 ELSE 0 END AS invalid\_utyp1,
+    CASE WHEN ULICHTVERH NOT IN (0,1,2) THEN 1 ELSE 0 END AS invalid\_licht,
+    CASE WHEN USTRZUSTAND NOT IN (0,1,2) THEN 1 ELSE 0 END AS invalid\_strzustand,
+    CASE WHEN ISTRAD NOT IN (0,1) THEN 1 ELSE 0 END AS invalid\_istrad,
+    CASE WHEN ISTPKW NOT IN (0,1) THEN 1 ELSE 0 END AS invalid\_istpkw,
+    CASE WHEN ISTFUSS NOT IN (0,1) THEN 1 ELSE 0 END AS invalid\_istfuss,
+    CASE WHEN ISTKRAD NOT IN (0,1) THEN 1 ELSE 0 END AS invalid\_istkrad,
+    CASE WHEN ISTGKFZ NOT IN (0,1) THEN 1 ELSE 0 END AS invalid\_istgkfz,
+    CASE WHEN ISTSONSTIGE NOT IN (0,1) THEN 1 ELSE 0 END AS invalid\_istsonstige,
+    CASE WHEN LINREFX IS NOT NULL AND (LINREFX < 0 OR LINREFX > 1000000) THEN 1 ELSE 0 END AS extreme\_linrefx,
+    CASE WHEN LINREFY IS NOT NULL AND (LINREFY < 0 OR LINREFY > 1000000) THEN 1 ELSE 0 END AS extreme\_linrefy,
+    CASE WHEN XGCSWGS84 IS NOT NULL AND (XGCSWGS84 < 5 OR XGCSWGS84 > 20) THEN 1 ELSE 0 END AS extreme\_xgcs,
+    CASE WHEN YGCSWGS84 IS NOT NULL AND (YGCSWGS84 < 45 OR YGCSWGS84 > 60) THEN 1 ELSE 0 END AS extreme\_ygcs
+  FROM accidents
+)
+SELECT
+  OBJECTID,
+  UJAHR,
+  UMONAT,
+  USTUNDE,
+  UWOCHENTAG,
+  UKATEGORIE,
+  UART,
+  UTYP1,
+  ULICHTVERH,
+  USTRZUSTAND,
+  ISTRAD,
+  ISTPKW,
+  ISTFUSS,
+  ISTKRAD,
+  ISTGKFZ,
+  ISTSONSTIGE,
+  BEZ,
+  LOR\_AB\_2021,
+  LINREFX,
+  LINREFY,
+  XGCSWGS84,
+  YGCSWGS84,
+  invalid\_month,
+  invalid\_hour,
+  invalid\_weekday,
+  invalid\_ukategorie,
+  invalid\_uart,
+  invalid\_utyp1,
+  invalid\_licht,
+  invalid\_strzustand,
+  invalid\_istrad,
+  invalid\_istpkw,
+  invalid\_istfuss,
+  invalid\_istkrad,
+  invalid\_istgkfz,
+  invalid\_istsonstige,
+  extreme\_linrefx,
+  extreme\_linrefy,
+  extreme\_xgcs,
+  extreme\_ygcs
+FROM base
+WHERE
+  invalid\_month = 1 OR invalid\_hour = 1 OR invalid\_weekday = 1 OR
+  invalid\_ukategorie = 1 OR invalid\_uart = 1 OR invalid\_utyp1 = 1 OR
+  invalid\_licht = 1 OR invalid\_strzustand = 1 OR
+  invalid\_istrad = 1 OR invalid\_istpkw = 1 OR invalid\_istfuss = 1 OR
+  invalid\_istkrad = 1 OR invalid\_istgkfz = 1 OR invalid\_istsonstige = 1 OR
+  extreme\_linrefx = 1 OR extreme\_linrefy = 1 OR extreme\_xgcs = 1 OR extreme\_ygcs = 1
+LIMIT 2000;': no such column: OBJECTID}
+\vspace{1em}
+
+
+\subsubsection*{3. Finale Generierte Artefakte}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ich kann diese Frage leider nicht beantworten. Grund: Ja. Die vorhandenen Unfall-Daten enthalten die genannten Zeitmerkmale, kodierten Merkmale und Koordinaten, sodass sich sowohl ungültige Wertebereiche als auch auffällige Extremwerte per SQL und Python analysieren und visualisieren lassen.
+
+\clearpage

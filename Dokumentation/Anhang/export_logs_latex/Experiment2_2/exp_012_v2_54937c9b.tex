@@ -1,0 +1,75 @@
+\subsection{Experiment 2 - Frage 12 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q12_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.17 s \\
+\textbf{Frage Nr.:} & 12 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse und gebe die Bezeichnung des Unfalltyps verständlich aus} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Welcher Unfalltyp nach UTYP1 tritt am häufigsten auf, wenn Radfahrer beteiligt sind, und wie lautet die verständliche Bezeichnung dieses Unfalltyps? Bitte ergänze außerdem eine kurze Interpretation der Ergebnisse.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH rad_unfaelle AS (
+  SELECT
+    UTYP1,
+    COUNT(*) AS anzahl
+  FROM accidents
+  WHERE ISTRAD = 1
+  GROUP BY UTYP1
+),
+max_typ AS (
+  SELECT UTYP1, anzahl
+  FROM rad_unfaelle
+  WHERE anzahl = (SELECT MAX(anzahl) FROM rad_unfaelle)
+)
+SELECT
+  m.UTYP1,
+  CASE m.UTYP1
+    WHEN 1 THEN 'Fahrunfall'
+    WHEN 2 THEN 'Abbiegeunfall'
+    WHEN 3 THEN 'Einbiegen/Kreuzen'
+    WHEN 4 THEN 'Überschreiten'
+    WHEN 5 THEN 'Ruhender Verkehr'
+    WHEN 6 THEN 'Längsverkehr'
+    WHEN 7 THEN 'Sonstiges'
+    ELSE 'Unbekannt'
+  END AS unfalltyp_bezeichnung,
+  m.anzahl
+FROM max_typ m;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Der häufigste Unfalltyp bei Unfällen mit Radfahrerbeteiligung ist der UTYP1-Code 2, also ein **Abbiegeunfall**. Er tritt mit **2.934 Fällen** am häufigsten auf. Das deutet darauf hin, dass insbesondere Abbiegevorgänge im Berliner Straßenverkehr ein relevantes Konfliktfeld für Radfahrer darstellen.
+
+\clearpage

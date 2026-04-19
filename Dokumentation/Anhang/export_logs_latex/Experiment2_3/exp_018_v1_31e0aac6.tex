@@ -1,0 +1,77 @@
+\subsection{Experiment 2 - Frage 18 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp2_q18_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.58 s \\
+\textbf{Frage Nr.:} & 18 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Beschränke die Analyse der LOR auf das Jahr 2021.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Beschränke die Analyse der Lebensweltlich orientierten Räume (LOR\_ab\_2021) auf das Jahr 2021 und ergänze eine kurze inhaltliche Einordnung des Ergebnisses.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH lor_2021 AS (
+  SELECT
+    LOR_AB_2021,
+    COUNT(*) AS unfaelle_gesamt,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS schwere_unfaelle,
+    SUM(CASE WHEN UKATEGORIE = 3 THEN 1 ELSE 0 END) AS leichte_unfaelle,
+    ROUND(AVG(CASE WHEN UKATEGORIE IN (1, 2) THEN 1.0 ELSE 0.0 END), 3) AS anteil_schwer
+  FROM accidents
+  WHERE UJAHR = 2021
+    AND LOR_AB_2021 IS NOT NULL
+  GROUP BY LOR_AB_2021
+)
+SELECT
+  LOR_AB_2021,
+  unfaelle_gesamt,
+  schwere_unfaelle,
+  leichte_unfaelle,
+  anteil_schwer
+FROM lor_2021
+ORDER BY unfaelle_gesamt DESC, LOR_AB_2021
+LIMIT 50;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Für das Jahr 2021 zeigen die LOR mit den meisten Verkehrsunfällen folgende Werte:
+
+1. LOR 1100310.0: 169 Unfälle insgesamt, davon 17 schwere und 152 leichte Unfälle (Anteil schwer: 10,1 \%)
+2. LOR 1100102.0: 101 Unfälle insgesamt, davon 14 schwere und 87 leichte Unfälle (Anteil schwer: 13,9 \%)
+3. LOR 1100309.0: 88 Unfälle insgesamt, davon 10 schwere und 78 leichte Unfälle (Anteil schwer: 11,4 \%)
+4. LOR 4501042.0: 87 Unfälle insgesamt, davon 9 schwere und 78 leichte Unfälle (Anteil schwer: 10,3 \%)
+5. LOR 1300733.0: 86 Unfälle insgesamt, davon 14 schwere und 72 leichte Unfälle (Anteil schwer: 16,3 \%)
+
+Einordnung: Die Unfallzahlen konzentrieren sich 2021 auf wenige LOR mit deutlich höheren Fallzahlen. Der Anteil schwerer Unfälle liegt dort meist im Bereich von rund 8 \% bis 25 \%, in einzelnen Räumen aber auch deutlich höher, was auf besonders belastete Unfallorte hindeutet.
+
+\clearpage

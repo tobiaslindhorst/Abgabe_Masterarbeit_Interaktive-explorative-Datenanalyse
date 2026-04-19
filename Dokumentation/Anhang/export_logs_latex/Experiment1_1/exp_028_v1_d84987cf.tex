@@ -1,0 +1,131 @@
+\subsection{Experiment 1 - Frage 28 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp1_q28_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 10.71 s \\
+\textbf{Frage Nr.:} & 28 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Erstelle eine Korrelationsmatrix für die binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln. Welche auffälligen positiven oder negativen Zusammenhänge zeigen sich?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Erstelle eine Korrelationsmatrix für die binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln. Welche auffälligen positiven oder negativen Zusammenhänge zeigen sich?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  ISTRAD,
+  ISTPKW,
+  ISTFUSS,
+  ISTKRAD,
+  ISTGKFZ,
+  ISTSONSTIGE
+FROM accidents
+WHERE ISTRAD IS NOT NULL
+  AND ISTPKW IS NOT NULL
+  AND ISTFUSS IS NOT NULL
+  AND ISTKRAD IS NOT NULL
+  AND ISTGKFZ IS NOT NULL
+  AND ISTSONSTIGE IS NOT NULL
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# Relevante binäre Beteiligungsmerkmale
+cols = ['ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE']
+
+# Korrelationsmatrix (Pearson ist bei binären Variablen die Phi-Korrelation)
+corr = df[cols].corr()
+
+print('Korrelationsmatrix:')
+print(corr.round(3).to_string())
+
+# Auffällige positive/negative Zusammenhänge identifizieren
+pairs = []
+for i in range(len(cols)):
+    for j in range(i + 1, len(cols)):
+        pairs.append((cols[i], cols[j], corr.iloc[i, j]))
+
+pairs_sorted = sorted(pairs, key=lambda x: x[2], reverse=True)
+
+print('\nStärkste positive Zusammenhänge:')
+for a, b, v in pairs_sorted[:5]:
+    print(f'{a} - {b}: {v:.3f}')
+
+print('\nStärkste negative Zusammenhänge:')
+for a, b, v in sorted(pairs, key=lambda x: x[2])[:5]:
+    print(f'{a} - {b}: {v:.3f}')
+
+# Heatmap
+plt.figure(figsize=(8, 6))
+sns.heatmap(corr, annot=True, fmt='.2f', cmap='coolwarm', vmin=-1, vmax=1, square=True, linewidths=0.5)
+plt.title('Korrelationsmatrix der binären Beteiligungsmerkmale')
+plt.xticks(rotation=45, ha='right')
+plt.yticks(rotation=0)
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist die Korrelationsmatrix der binären Beteiligungsmerkmale:
+
+|            | ISTRAD | ISTPKW | ISTFUSS | ISTKRAD | ISTGKFZ | ISTSONSTIGE |
+|------------|--------|--------|---------|---------|---------|-------------|
+| **ISTRAD** | 1.000  | -0.313 | -0.079  | -0.246  | -0.107  | -0.121      |
+| **ISTPKW** | -0.313 | 1.000  | -0.148  | -0.154  | -0.045  | -0.293      |
+| **ISTFUSS** | -0.079 | -0.148 | 1.000   | -0.116  | -0.068  | -0.039      |
+| **ISTKRAD** | -0.246 | -0.154 | -0.116  | 1.000   | -0.083  | -0.036      |
+| **ISTGKFZ** | -0.107 | -0.045 | -0.068  | -0.083  | 1.000   | -0.060      |
+| **ISTSONSTIGE** | -0.121 | -0.293 | -0.039 | -0.036 | -0.060 | 1.000 |
+
+Auffällig ist: Es gibt keine positiven Zusammenhänge, sondern nur negative Korrelationen. Die stärksten negativen Zusammenhänge sind:
+- **Rad und Pkw**: -0.313
+- **Pkw und sonstige Verkehrsmittel**: -0.293
+- **Rad und Kraftrad**: -0.246
+
+Weitere, aber schwächere negative Zusammenhänge zeigen sich zwischen Pkw und Fußgängern (-0.148), Pkw und Kraftrad (-0.154) sowie Rad und sonstigen Verkehrsmitteln (-0.121).
+
+Insgesamt deuten die Werte darauf hin, dass die Beteiligungsarten sich eher gegenseitig ausschließen als gemeinsam auftreten. Die Grafik zeigt dieses Muster entsprechend deutlich.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment1_1/images/fig_d84987cf-08be-41d3-95a3-a9c356e20295_1776343367_v1.png}
+    \caption[]{Visualisierung Experiment 1 - Frage 28 - Durchlauf 1 (Versuch 1)}
+    \label{fig:exp1_q28_run1_att1}
+\end{figure}
+
+\clearpage

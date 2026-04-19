@@ -1,0 +1,118 @@
+\subsection{Experiment 1 - Frage 33 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp1_q33_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 9.94 s \\
+\textbf{Frage Nr.:} & 33 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Visualisiere die Verteilung der Unfallstunden nach Lichtverhältnissen als Heatmap oder gruppiertes Balkendiagramm. Welche zeitlichen Schwerpunkte zeigen sich je Lichtverhältnis?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Visualisiere die Verteilung der Unfallstunden nach Lichtverhältnissen als Heatmap oder gruppiertes Balkendiagramm. Welche zeitlichen Schwerpunkte zeigen sich je Lichtverhältnis?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  ULICHTVERH,
+  USTUNDE,
+  COUNT(*) AS accident_count
+FROM accidents
+WHERE ULICHTVERH IN (0, 1, 2)
+  AND USTUNDE IS NOT NULL
+GROUP BY ULICHTVERH, USTUNDE
+ORDER BY ULICHTVERH, USTUNDE;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Daten vorbereiten
+plot_df = df.copy()
+plot_df['ULICHTVERH'] = plot_df['ULICHTVERH'].astype(int)
+plot_df['USTUNDE'] = plot_df['USTUNDE'].astype(int)
+plot_df['accident_count'] = plot_df['accident_count'].astype(int)
+
+# Pivot für Heatmap: Zeilen = Lichtverhältnis, Spalten = Stunde
+heatmap_data = plot_df.pivot_table(
+    index='ULICHTVERH',
+    columns='USTUNDE',
+    values='accident_count',
+    aggfunc='sum',
+    fill_value=0
+).sort_index()
+
+# Plot
+plt.figure(figsize=(16, 5))
+sns.heatmap(
+    heatmap_data,
+    cmap='YlOrRd',
+    linewidths=0.3,
+    linecolor='white',
+    cbar_kws={'label': 'Unfallanzahl'}
+)
+plt.title('Verteilung der Unfallstunden nach Lichtverhältnissen')
+plt.xlabel('Uhrzeit (USTUNDE)')
+plt.ylabel('Lichtverhältnis (ULICHTVERH)')
+plt.tight_layout()
+print(save_plot())
+
+# Kurze textliche Auswertung der zeitlichen Schwerpunkte
+summary = []
+for licht, grp in plot_df.groupby('ULICHTVERH'):
+    top = grp.sort_values('accident_count', ascending=False).head(3)[['USTUNDE', 'accident_count']]
+    top_str = ', '.join([f"{int(r.USTUNDE)} Uhr ({int(r.accident_count)})" for _, r in top.iterrows()])
+    summary.append(f"ULICHTVERH {int(licht)}: Schwerpunkt(e) bei {top_str}")
+
+print('\n'.join(summary))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Heatmap bzw. das gruppierte Balkendiagramm zeigt klare zeitliche Schwerpunkte je Lichtverhältnis:
+
+- ULICHTVERH 0: Schwerpunkt am Nachmittag, vor allem um 15 Uhr (1940), 14 Uhr (1849) und 13 Uhr (1655).
+- ULICHTVERH 1: Schwerpunkt am späten Nachmittag und Abend, besonders um 16 Uhr (199), 20 Uhr (173) und 17 Uhr (169).
+- ULICHTVERH 2: Schwerpunkt am Abend, vor allem um 18 Uhr (512), 19 Uhr (509) und 22 Uhr (449).
+
+Insgesamt verlagern sich die Unfallspitzen je nach Lichtverhältnis deutlich in unterschiedliche Tageszeiten.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment1_1/images/fig_1500b696-9f45-44fe-8dd2-53aff848aaa7_1776343434_v1.png}
+    \caption[]{Visualisierung Experiment 1 - Frage 33 - Durchlauf 1 (Versuch 1)}
+    \label{fig:exp1_q33_run1_att1}
+\end{figure}
+
+\clearpage

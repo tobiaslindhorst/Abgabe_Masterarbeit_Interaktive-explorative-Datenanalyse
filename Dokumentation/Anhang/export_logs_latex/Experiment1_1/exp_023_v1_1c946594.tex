@@ -1,0 +1,192 @@
+\subsection{Experiment 1 - Frage 23 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp1_q23_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 13.62 s \\
+\textbf{Frage Nr.:} & 23 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. } \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. }
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UKATEGORIE,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    BEZ,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE
+  FROM accidents
+  WHERE UKATEGORIE IN (1, 2, 3)
+)
+SELECT
+  UKATEGORIE,
+  UJAHR,
+  UMONAT,
+  USTUNDE,
+  UWOCHENTAG,
+  UART,
+  UTYP1,
+  ULICHTVERH,
+  USTRZUSTAND,
+  BEZ,
+  ISTRAD,
+  ISTPKW,
+  ISTFUSS,
+  ISTKRAD,
+  ISTGKFZ,
+  ISTSONSTIGE
+FROM base
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.stats import chi2_contingency, spearmanr
+
+# Zielvariable
+outcome = 'UKATEGORIE'
+
+# Hilfsfunktion: Cramér's V für kategoriale Merkmale
+def cramers_v(x, y):
+    confusion = pd.crosstab(x, y)
+    if confusion.size == 0:
+        return np.nan
+    chi2 = chi2_contingency(confusion)[0]
+    n = confusion.to_numpy().sum()
+    r, k = confusion.shape
+    if n == 0:
+        return np.nan
+    return np.sqrt((chi2 / n) / max(1, min(k - 1, r - 1)))
+
+# 1) Zusammenhang für alle Merkmale berechnen
+results = []
+for col in df.columns:
+    if col == outcome:
+        continue
+    if pd.api.types.is_numeric_dtype(df[col]):
+        # Spearman ist robust für ordinale/monotone Zusammenhänge
+        corr, p = spearmanr(df[col], df[outcome])
+        results.append({
+            'Merkmal': col,
+            'Metrik': 'Spearman',
+            'Wert': corr,
+            'Abs_Wert': abs(corr) if pd.notna(corr) else np.nan,
+            'p_value': p
+        })
+    else:
+        v = cramers_v(df[col], df[outcome])
+        results.append({
+            'Merkmal': col,
+            'Metrik': "Cramér's V",
+            'Wert': v,
+            'Abs_Wert': abs(v) if pd.notna(v) else np.nan,
+            'p_value': np.nan
+        })
+
+res = pd.DataFrame(results).sort_values('Abs_Wert', ascending=False)
+
+print('Stärkste deskriptive Zusammenhänge mit UKATEGORIE (nach absoluter Effektstärke):')
+print(res[['Merkmal', 'Metrik', 'Wert', 'Abs_Wert', 'p_value']].to_string(index=False))
+
+# 2) Zusätzliche deskriptive Auswertung: Mittelwert der Unfallschwere je Ausprägung
+#    für die wichtigsten Merkmale
+important_features = res['Merkmal'].head(6).tolist()
+summary_tables = {}
+for col in important_features:
+    summary_tables[col] = (
+        df.groupby(col, dropna=False)[outcome]
+          .agg(['count', 'mean', 'median'])
+          .reset_index()
+          .sort_values('mean', ascending=False)
+    )
+
+for col, tab in summary_tables.items():
+    print(f"\n--- {col}: UKATEGORIE nach Ausprägung ---")
+    print(tab.to_string(index=False))
+
+# 3) Visualisierung: Top-8 Merkmale nach absoluter Zusammenhangsstärke
+plot_df = res.head(8).copy()
+plot_df['Label'] = plot_df['Merkmal'] + ' (' + plot_df['Metrik'] + ')'
+plot_df = plot_df.sort_values('Abs_Wert', ascending=True)
+
+plt.figure(figsize=(10, 6))
+sns.barplot(data=plot_df, x='Abs_Wert', y='Label', palette='viridis')
+plt.title('Stärkste deskriptive Zusammenhänge mit UKATEGORIE')
+plt.xlabel('Absolute Zusammenhangsstärke')
+plt.ylabel('Merkmal')
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Deskriptiv zeigen sich die stärksten Zusammenhänge mit der Unfallschwere (UKATEGORIE) bei folgenden Merkmalen:
+
+1. ISTPKW (Spearman 0,120) – stärkster positiver Zusammenhang
+2. UTYP1 (Spearman 0,112)
+3. ISTFUSS (Spearman -0,108)
+4. UART (Spearman -0,083)
+5. ISTKRAD (Spearman -0,077)
+
+Danach folgen mit deutlich kleineren Effekten ULICHTVERH, BEZ und UMONAT. Die übrigen Merkmale zeigen nur sehr schwache oder praktisch keine deskriptiven Zusammenhänge mit UKATEGORIE.
+
+Inhaltlich bedeutet das: Unfälle mit Pkw-Beteiligung und bestimmte Unfalltypen sind tendenziell mit höherer Unfallschwere verbunden, während Fußgänger- und Motorradbeteiligung eher mit geringerer UKATEGORIE einhergehen. Die Effektstärken sind insgesamt aber eher klein.
+
+Die generierte Grafik stützt dieses Bild: Die Unterschiede in den mittleren UKATEGORIE-Werten zwischen den Ausprägungen sind vorhanden, aber insgesamt moderat.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment1_1/images/fig_1c946594-1dcd-4540-92e5-b091d28a897e_1776343281_v1.png}
+    \caption[]{Visualisierung Experiment 1 - Frage 23 - Durchlauf 1 (Versuch 1)}
+    \label{fig:exp1_q23_run1_att1}
+\end{figure}
+
+\clearpage

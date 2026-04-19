@@ -1,0 +1,68 @@
+\subsection{Experiment 2 - Frage 17 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q17_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.26 s \\
+\textbf{Frage Nr.:} & 17 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse zu den fünf Lebensweltlich orientierten Räumen (LOR\_ab\_2021) mit den höchsten Unfallzahlen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH lor_counts AS (
+  SELECT
+    LOR_AB_2021,
+    COUNT(*) AS unfallzahl
+  FROM accidents
+  WHERE LOR_AB_2021 IS NOT NULL
+  GROUP BY LOR_AB_2021
+), top5 AS (
+  SELECT
+    LOR_AB_2021,
+    unfallzahl,
+    RANK() OVER (ORDER BY unfallzahl DESC) AS rn
+  FROM lor_counts
+)
+SELECT
+  LOR_AB_2021,
+  unfallzahl
+FROM top5
+WHERE rn <= 5
+ORDER BY unfallzahl DESC, LOR_AB_2021;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die fünf LOR mit den höchsten Unfallzahlen sind 1100310 (307 Unfälle), 1100102 (204), 1300836 (189), 4100101 (184) und 1100309 (169). Auffällig ist, dass sich die Unfallhäufung deutlich auf wenige Räume konzentriert. Das spricht dafür, dass dort entweder besonders stark befahrene Straßen, wichtige Knotenpunkte oder eine hohe Verkehrsbelastung vorliegen. Für eine genauere Einordnung wäre ein Blick auf die jeweilige Verkehrsstruktur und Unfallarten in diesen LOR sinnvoll.
+
+\clearpage

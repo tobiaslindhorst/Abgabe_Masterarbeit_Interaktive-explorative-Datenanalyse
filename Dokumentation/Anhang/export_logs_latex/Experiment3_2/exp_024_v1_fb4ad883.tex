@@ -1,0 +1,77 @@
+\subsection{Experiment 3 - Frage 24 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q24_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 8.2 s \\
+\textbf{Frage Nr.:} & 24 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie viele fehlende Werte gibt es im Datensatz und in welchen Merkmalen treten sie auf?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie viele fehlende Werte gibt es im Datensatz und in welchen Merkmalen treten sie auf?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH missing_counts AS (
+  SELECT 'LAND' AS merkmal, SUM(CASE WHEN LAND IS NULL THEN 1 ELSE 0 END) AS fehlende_werte FROM accidents
+  UNION ALL SELECT 'BEZ', SUM(CASE WHEN BEZ IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'LOR_AB_2021', SUM(CASE WHEN LOR_AB_2021 IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UJAHR', SUM(CASE WHEN UJAHR IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UMONAT', SUM(CASE WHEN UMONAT IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'USTUNDE', SUM(CASE WHEN USTUNDE IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UWOCHENTAG', SUM(CASE WHEN UWOCHENTAG IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UKATEGORIE', SUM(CASE WHEN UKATEGORIE IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UART', SUM(CASE WHEN UART IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'UTYP1', SUM(CASE WHEN UTYP1 IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ULICHTVERH', SUM(CASE WHEN ULICHTVERH IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTRAD', SUM(CASE WHEN ISTRAD IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTPKW', SUM(CASE WHEN ISTPKW IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTFUSS', SUM(CASE WHEN ISTFUSS IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTKRAD', SUM(CASE WHEN ISTKRAD IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTGKFZ', SUM(CASE WHEN ISTGKFZ IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'ISTSONSTIGE', SUM(CASE WHEN ISTSONSTIGE IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'USTRZUSTAND', SUM(CASE WHEN USTRZUSTAND IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'LINREFX', SUM(CASE WHEN LINREFX IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'LINREFY', SUM(CASE WHEN LINREFY IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'XGCSWGS84', SUM(CASE WHEN XGCSWGS84 IS NULL THEN 1 ELSE 0 END) FROM accidents
+  UNION ALL SELECT 'YGCSWGS84', SUM(CASE WHEN YGCSWGS84 IS NULL THEN 1 ELSE 0 END) FROM accidents
+)
+SELECT merkmal, fehlende_werte
+FROM missing_counts
+WHERE fehlende_werte > 0
+ORDER BY fehlende_werte DESC, merkmal;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Im Datensatz gibt es 2 fehlende Werte. Sie treten im Merkmal LOR\_AB\_2021 auf.
+
+\clearpage

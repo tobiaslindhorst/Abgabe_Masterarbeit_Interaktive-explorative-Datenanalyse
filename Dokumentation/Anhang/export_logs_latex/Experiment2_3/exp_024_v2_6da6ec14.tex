@@ -1,0 +1,101 @@
+\subsection{Experiment 2 - Frage 24 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q24_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 10.98 s \\
+\textbf{Frage Nr.:} & 24 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses zur Anzahl fehlender Werte im Datensatz und den betroffenen Merkmalen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH missing AS (
+  SELECT
+    SUM(CASE WHEN "LAND" IS NULL THEN 1 ELSE 0 END) AS missing_land,
+    SUM(CASE WHEN "BEZ" IS NULL THEN 1 ELSE 0 END) AS missing_bez,
+    SUM(CASE WHEN "LOR_AB_2021" IS NULL THEN 1 ELSE 0 END) AS missing_lor_ab_2021,
+    SUM(CASE WHEN "UJAHR" IS NULL THEN 1 ELSE 0 END) AS missing_ujahr,
+    SUM(CASE WHEN "UMONAT" IS NULL THEN 1 ELSE 0 END) AS missing_umonat,
+    SUM(CASE WHEN "USTUNDE" IS NULL THEN 1 ELSE 0 END) AS missing_ustunde,
+    SUM(CASE WHEN "UWOCHENTAG" IS NULL THEN 1 ELSE 0 END) AS missing_uwochentag,
+    SUM(CASE WHEN "UKATEGORIE" IS NULL THEN 1 ELSE 0 END) AS missing_ukategorie,
+    SUM(CASE WHEN "UART" IS NULL THEN 1 ELSE 0 END) AS missing_uart,
+    SUM(CASE WHEN "UTYP1" IS NULL THEN 1 ELSE 0 END) AS missing_utyp1,
+    SUM(CASE WHEN "ULICHTVERH" IS NULL THEN 1 ELSE 0 END) AS missing_ulichverh,
+    SUM(CASE WHEN "ISTRAD" IS NULL THEN 1 ELSE 0 END) AS missing_istrad,
+    SUM(CASE WHEN "ISTPKW" IS NULL THEN 1 ELSE 0 END) AS missing_istpkw,
+    SUM(CASE WHEN "ISTFUSS" IS NULL THEN 1 ELSE 0 END) AS missing_istfuss,
+    SUM(CASE WHEN "ISTKRAD" IS NULL THEN 1 ELSE 0 END) AS missing_istkrad,
+    SUM(CASE WHEN "ISTGKFZ" IS NULL THEN 1 ELSE 0 END) AS missing_istgkfz,
+    SUM(CASE WHEN "ISTSONSTIGE" IS NULL THEN 1 ELSE 0 END) AS missing_istsonstige,
+    SUM(CASE WHEN "USTRZUSTAND" IS NULL THEN 1 ELSE 0 END) AS missing_ustrzustand,
+    SUM(CASE WHEN "LINREFX" IS NULL THEN 1 ELSE 0 END) AS missing_linrefx,
+    SUM(CASE WHEN "LINREFY" IS NULL THEN 1 ELSE 0 END) AS missing_linrefy,
+    SUM(CASE WHEN "XGCSWGS84" IS NULL THEN 1 ELSE 0 END) AS missing_xgcswgs84,
+    SUM(CASE WHEN "YGCSWGS84" IS NULL THEN 1 ELSE 0 END) AS missing_ygcswgs84,
+    COUNT(*) AS total_rows
+  FROM accidents
+)
+SELECT
+  total_rows,
+  (missing_land + missing_bez + missing_lor_ab_2021 + missing_ujahr + missing_umonat + missing_ustunde + missing_uwochentag + missing_ukategorie + missing_uart + missing_utyp1 + missing_ulichverh + missing_istrad + missing_istpkw + missing_istfuss + missing_istkrad + missing_istgkfz + missing_istsonstige + missing_ustrzustand + missing_linrefx + missing_linrefy + missing_xgcswgs84 + missing_ygcswgs84) AS total_missing_values,
+  missing_land,
+  missing_bez,
+  missing_lor_ab_2021,
+  missing_ujahr,
+  missing_umonat,
+  missing_ustunde,
+  missing_uwochentag,
+  missing_ukategorie,
+  missing_uart,
+  missing_utyp1,
+  missing_ulichverh,
+  missing_istrad,
+  missing_istpkw,
+  missing_istfuss,
+  missing_istkrad,
+  missing_istgkfz,
+  missing_istsonstige,
+  missing_ustrzustand,
+  missing_linrefx,
+  missing_linrefy,
+  missing_xgcswgs84,
+  missing_ygcswgs84
+FROM missing;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Im Datensatz mit 23.077 Verkehrsunfällen fehlen insgesamt nur 2 Werte. Betroffen ist ausschließlich das Merkmal **lor\_ab\_2021**; alle anderen geprüften Felder sind vollständig befüllt. Das spricht insgesamt für eine sehr hohe Datenqualität und nur eine minimale Lücke in einem einzelnen Merkmal.
+
+\clearpage

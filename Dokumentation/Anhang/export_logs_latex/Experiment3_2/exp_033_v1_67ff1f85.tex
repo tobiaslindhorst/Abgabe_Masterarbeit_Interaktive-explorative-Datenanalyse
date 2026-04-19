@@ -1,0 +1,109 @@
+\subsection{Experiment 3 - Frage 33 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q33_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 9.84 s \\
+\textbf{Frage Nr.:} & 33 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Visualisiere die Verteilung der Unfallstunden nach Lichtverhältnissen als Heatmap oder gruppiertes Balkendiagramm. Welche zeitlichen Schwerpunkte zeigen sich je Lichtverhältnis?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Visualisiere die Verteilung der Unfallstunden nach Lichtverhältnissen als Heatmap oder gruppiertes Balkendiagramm. Welche zeitlichen Schwerpunkte zeigen sich je Lichtverhältnis?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        9 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        10 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH hourly AS (
+  SELECT
+    ULICHTVERH,
+    USTUNDE,
+    COUNT(*) AS accident_count
+  FROM accidents
+  WHERE USTUNDE IS NOT NULL
+    AND ULICHTVERH IN (0, 1, 2)
+  GROUP BY ULICHTVERH, USTUNDE
+)
+SELECT
+  ULICHTVERH,
+  USTUNDE,
+  accident_count
+FROM hourly
+ORDER BY ULICHTVERH, USTUNDE;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Daten für Heatmap vorbereiten
+pivot = df.pivot_table(index='ULICHTVERH', columns='USTUNDE', values='accident_count', aggfunc='sum', fill_value=0)
+
+# Plot
+plt.figure(figsize=(14, 5))
+sns.heatmap(pivot, cmap='YlOrRd', linewidths=0.5, linecolor='white')
+plt.title('Unfallstunden nach Lichtverhältnissen (Heatmap)')
+plt.xlabel('Uhrzeit (USTUNDE)')
+plt.ylabel('Lichtverhältnis (ULICHTVERH)')
+plt.tight_layout()
+print(save_plot())
+
+# Kurze Auswertung der zeitlichen Schwerpunkte je Lichtverhältnis
+summary = []
+for licht, row in pivot.iterrows():
+    top_hours = row.sort_values(ascending=False).head(3)
+    hours_str = ', '.join([f'{int(h)} Uhr ({int(v)})' for h, v in top_hours.items()])
+    summary.append(f'Lichtverhältnis {int(licht)}: Schwerpunkt(e) bei {hours_str}')
+
+print('\n'.join(summary))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Heatmap bzw. das gruppierte Balkendiagramm zeigt klare zeitliche Schwerpunkte je Lichtverhältnis:
+
+- Lichtverhältnis 0: Schwerpunkt am frühen Nachmittag, vor allem um 15 Uhr (1940), 14 Uhr (1849) und 13 Uhr (1655).
+- Lichtverhältnis 1: Schwerpunkt am späten Nachmittag und Abend, insbesondere um 16 Uhr (199), 20 Uhr (173) und 18 Uhr (169).
+- Lichtverhältnis 2: Schwerpunkt am Abend, vor allem um 18 Uhr (512), 19 Uhr (509) und 22 Uhr (449).
+
+Insgesamt häufen sich Unfälle bei Lichtverhältnis 0 deutlich am Nachmittag, während sich bei Lichtverhältnis 1 und 2 die Schwerpunkte stärker in den Abend verschieben.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment3_2/images/fig_67ff1f85-37b5-4b2a-89cc-81d21e8f84b8_1776418257_v1.png}
+    \caption[]{Visualisierung Experiment 3 - Frage 33 - Durchlauf 2 (Versuch 1)}
+    \label{fig:exp3_q33_run2_att1}
+\end{figure}
+
+\clearpage

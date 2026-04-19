@@ -1,0 +1,85 @@
+\subsection{Experiment 2 - Frage 30 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q30_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.36 s \\
+\textbf{Frage Nr.:} & 30 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse für die LOR, die beim Anteil schwerer Unfälle mindestens 10 Prozentpunkte über oder unter dem Berliner Durchschnitt liegen, wobei nur Räume mit mindestens 30 Unfällen berücksichtigt werden.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    LOR_AB_2021,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents
+  FROM accidents
+  WHERE LOR_AB_2021 IS NOT NULL
+  GROUP BY LOR_AB_2021
+), berlin AS (
+  SELECT
+    SUM(severe_accidents) * 1.0 / SUM(total_accidents) AS berlin_severe_share
+  FROM base
+), lor_stats AS (
+  SELECT
+    b.LOR_AB_2021,
+    b.total_accidents,
+    b.severe_accidents,
+    b.severe_accidents * 1.0 / b.total_accidents AS severe_share,
+    (b.severe_accidents * 1.0 / b.total_accidents - ber.berlin_severe_share) * 100.0 AS diff_pp
+  FROM base b
+  CROSS JOIN berlin ber
+  WHERE b.total_accidents >= 30
+)
+SELECT
+  LOR_AB_2021,
+  total_accidents,
+  severe_accidents,
+  ROUND(severe_share * 100.0, 2) AS severe_share_pct,
+  ROUND((SELECT berlin_severe_share FROM berlin) * 100.0, 2) AS berlin_severe_share_pct,
+  ROUND(diff_pp, 2) AS diff_pp,
+  CASE
+    WHEN diff_pp >= 10 THEN 'Überdurchschnittlich hoher Anteil schwerer Unfälle'
+    WHEN diff_pp <= -10 THEN 'Unterdurchschnittlich niedriger Anteil schwerer Unfälle'
+  END AS interpretation
+FROM lor_stats
+WHERE diff_pp >= 10 OR diff_pp <= -10
+ORDER BY diff_pp DESC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier eine kurze Interpretation der Ergebnisse: In mehreren LOR liegt der Anteil schwerer Unfälle deutlich über dem Berliner Durchschnitt von 15,05 Prozent. Besonders auffällig sind 5100315.0 mit 41,3 Prozent, 10100312.0 mit 34,55 Prozent und 6400735.0 mit 32,86 Prozent. Auf der anderen Seite gibt es auch LOR mit klar unterdurchschnittlichen Werten, etwa 6400841.0 mit 0,0 Prozent sowie 1401047.0 und 2200211.0 mit jeweils rund 2 Prozent. Insgesamt zeigen die Ergebnisse also deutliche räumliche Unterschiede beim Anteil schwerer Unfälle.
+
+\clearpage

@@ -1,0 +1,66 @@
+\subsection{Experiment 2 - Frage 29 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q29_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.6 s \\
+\textbf{Frage Nr.:} & 29 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse zur Frage, in welchen Stunden der Anteil schwerer Unfälle an allen Unfällen der jeweiligen Stunde am höchsten ist, unter Berücksichtigung nur von Stunden mit mindestens 100 Unfällen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH hourly AS (
+  SELECT
+    USTUNDE,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents,
+    ROUND(1.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*), 4) AS severe_share
+  FROM accidents
+  WHERE USTUNDE IS NOT NULL
+  GROUP BY USTUNDE
+  HAVING COUNT(*) >= 100
+)
+SELECT
+  USTUNDE,
+  total_accidents,
+  severe_accidents,
+  severe_share
+FROM hourly
+ORDER BY severe_share DESC, total_accidents DESC, USTUNDE ASC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die höchsten Anteile schwerer Unfälle an allen Unfällen einer Stunde finden sich in den Nachtstunden: Besonders auffällig ist 2 Uhr mit 28,8 \% schweren Unfällen, gefolgt von 1 Uhr (25,3 \%) und 0 Uhr (22,8 \%). Insgesamt zeigt sich damit, dass der Anteil schwerer Unfälle in den späten Nacht- und frühen Morgenstunden deutlich höher ist als tagsüber. Die niedrigsten Anteile liegen am Vormittag, vor allem um 9 Uhr (11,9 \%) und 8 Uhr (12,2 \%).
+
+\clearpage

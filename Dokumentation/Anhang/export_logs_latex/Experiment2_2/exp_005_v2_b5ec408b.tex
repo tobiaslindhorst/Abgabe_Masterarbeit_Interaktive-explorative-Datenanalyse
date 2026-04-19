@@ -1,0 +1,77 @@
+\subsection{Experiment 2 - Frage 5 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q5_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.37 s \\
+\textbf{Frage Nr.:} & 5 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Verteilung der Unfallarten nach UART über den gesamten Datensatz.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH uart_dist AS (
+  SELECT
+    UART,
+    COUNT(*) AS anzahl
+  FROM accidents
+  WHERE UART IS NOT NULL
+  GROUP BY UART
+), total AS (
+  SELECT SUM(anzahl) AS gesamt
+  FROM uart_dist
+)
+SELECT
+  CASE UART
+    WHEN 0 THEN '0 = Sonstige'
+    WHEN 1 THEN '1 = Zusammenstoß mit anfahrendem/anhaltendem/ruhendem Fahrzeug'
+    WHEN 2 THEN '2 = Vorausfahrendes/wartendes Fahrzeug'
+    WHEN 3 THEN '3 = Seitlich gleiche Richtung'
+    WHEN 4 THEN '4 = Entgegenkommend'
+    WHEN 5 THEN '5 = Einbiegend/Kreuzend'
+    WHEN 6 THEN '6 = Fußgänger'
+    WHEN 7 THEN '7 = Fahrbahnhindernis'
+    WHEN 8 THEN '8 = Abkommen rechts'
+    WHEN 9 THEN '9 = Abkommen links'
+    ELSE CAST(UART AS TEXT)
+  END AS unfallart,
+  anzahl,
+  ROUND(100.0 * anzahl / (SELECT gesamt FROM total), 2) AS anteil_prozent
+FROM uart_dist
+ORDER BY anzahl DESC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Verteilung zeigt, dass Unfälle der Art **5 = Einbiegend/Kreuzend** mit **38,94 \%** den größten Anteil ausmachen. Danach folgen **2 = Vorausfahrendes/wartendes Fahrzeug** mit **17,87 \%** und **0 = Sonstige** mit **14,31 \%**. Auch **Fußgängerunfälle** sind mit **11,45 \%** relativ häufig. Deutlich seltener treten die übrigen Unfallarten auf, insbesondere **Entgegenkommend** (**1,40 \%**), **Abkommen rechts** (**1,05 \%**), **Abkommen links** (**0,96 \%**) und **Fahrbahnhindernis** (**0,19 \%**). Insgesamt konzentriert sich das Unfallgeschehen damit klar auf Kreuzungs- und Begegnungssituationen.
+
+\clearpage

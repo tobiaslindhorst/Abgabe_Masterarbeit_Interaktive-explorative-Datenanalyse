@@ -1,0 +1,113 @@
+\subsection{Experiment 1 - Frage 8 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp1_q8_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 9.99 s \\
+\textbf{Frage Nr.:} & 8 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie unterscheidet sich die Verteilung der Unfalltypen nach UTYP1 zwischen Werktagen und Wochenenden?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie unterscheidet sich die Verteilung der Unfalltypen nach UTYP1 zwischen Werktagen und Wochenenden?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    CASE
+      WHEN UWOCHENTAG IN (2, 3, 4, 5, 6) THEN 'Werktag'
+      WHEN UWOCHENTAG IN (1, 7) THEN 'Wochenende'
+    END AS tag_typ,
+    UTYP1
+  FROM accidents
+  WHERE UWOCHENTAG IN (1, 2, 3, 4, 5, 6, 7)
+    AND UTYP1 IN (1, 2, 3, 4, 5, 6, 7)
+)
+SELECT
+  tag_typ,
+  UTYP1,
+  COUNT(*) AS anzahl,
+  ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY tag_typ), 2) AS anteil_prozent
+FROM base
+GROUP BY tag_typ, UTYP1
+ORDER BY tag_typ, UTYP1;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+
+# Sicherstellen, dass nur vorhandene Spalten genutzt werden
+required_cols = {'tag_typ', 'UTYP1', 'anzahl', 'anteil_prozent'}
+missing = required_cols - set(df.columns)
+if missing:
+    raise ValueError(f"Fehlende Spalten im DataFrame: {missing}")
+
+# Übersicht der Verteilung nach Werktag/Wochenende und UTYP1
+summary = (
+    df.sort_values(['tag_typ', 'UTYP1'])
+      .loc[:, ['tag_typ', 'UTYP1', 'anzahl', 'anteil_prozent']]
+      .reset_index(drop=True)
+)
+
+# Vergleich innerhalb der beiden Tag-Typen
+pivot = summary.pivot(index='UTYP1', columns='tag_typ', values='anteil_prozent')
+count_pivot = summary.pivot(index='UTYP1', columns='tag_typ', values='anzahl')
+
+print("Verteilung der Unfalltypen (UTYP1) nach Tag-Typ:")
+print(summary.to_string(index=False))
+print("\nAnteile in Prozent je UTYP1 (Spalten = Tag-Typ):")
+print(pivot.round(2).to_string())
+print("\nAbsolute Fallzahlen je UTYP1 (Spalten = Tag-Typ):")
+print(count_pivot.to_string())
+
+# Kurze textliche Einordnung auf Basis der vorhandenen Daten
+werktag = summary[summary['tag_typ'] == 'Werktag'].sort_values('UTYP1')
+wochenende = summary[summary['tag_typ'] == 'Wochenende'].sort_values('UTYP1')
+
+# Vergleich der Verteilungen über die Prozentanteile
+vergleich = pd.merge(
+    werktag[['UTYP1', 'anteil_prozent']].rename(columns={'anteil_prozent': 'Werktag'}),
+    wochenende[['UTYP1', 'anteil_prozent']].rename(columns={'anteil_prozent': 'Wochenende'}),
+    on='UTYP1',
+    how='outer'
+).sort_values('UTYP1')
+vergleich['Differenz_Wochenende_minus_Werktag'] = vergleich['Wochenende'] - vergleich['Werktag']
+
+print("\nVergleich der Prozentanteile (Wochenende - Werktag):")
+print(vergleich.round(2).to_string(index=False))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Verteilung der Unfalltypen nach UTYP1 unterscheidet sich zwischen Werktagen und Wochenenden nur moderat. Am Wochenende ist UTYP1=1 deutlich häufiger vertreten als an Werktagen (12,82 \% vs. 7,16 \%, also +5,66 Prozentpunkte). Dagegen sind UTYP1=2 und UTYP1=3 an Werktagen etwas häufiger (UTYP1=2: 25,27 \% vs. 21,58 \%; UTYP1=3: 21,05 \% vs. 19,02 \%). Die übrigen Unfalltypen zeigen nur kleine Unterschiede. Insgesamt bleibt UTYP1=2 an beiden Tag-Typen der häufigste Unfalltyp.
+
+\clearpage

@@ -1,0 +1,99 @@
+\subsection{Experiment 1 - Frage 20 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp1_q20_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 7.82 s \\
+\textbf{Frage Nr.:} & 20 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Für welche Bezirke liegt der Anteil einzelner Unfalltypen mindestens 10 Prozentpunkte über dem berlinweiten Anteil desselben Unfalltyps?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Für welche Bezirke liegt der Anteil einzelner Unfalltypen mindestens 10 Prozentpunkte über dem berlinweiten Anteil desselben Unfalltyps?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH berlin AS (
+    SELECT
+        UART,
+        COUNT(*) * 1.0 AS cnt
+    FROM accidents
+    WHERE UART IS NOT NULL
+    GROUP BY UART
+),
+berlin_total AS (
+    SELECT SUM(cnt) AS total_cnt
+    FROM berlin
+),
+berlin_share AS (
+    SELECT
+        UART,
+        cnt / (SELECT total_cnt FROM berlin_total) AS share_berlin
+    FROM berlin
+),
+bez_share AS (
+    SELECT
+        BEZ,
+        UART,
+        COUNT(*) * 1.0 AS cnt,
+        COUNT(*) * 1.0 / SUM(COUNT(*)) OVER (PARTITION BY BEZ) AS share_bez
+    FROM accidents
+    WHERE UART IS NOT NULL
+      AND BEZ IS NOT NULL
+    GROUP BY BEZ, UART
+)
+SELECT
+    b.BEZ,
+    b.UART,
+    b.cnt AS accidents_in_bezirk,
+    ROUND(b.share_bez * 100, 2) AS share_bezirk_pct,
+    ROUND(bs.share_berlin * 100, 2) AS share_berlin_pct,
+    ROUND((b.share_bez - bs.share_berlin) * 100, 2) AS diff_pct_points
+FROM bez_share b
+JOIN berlin_share bs
+  ON b.UART = bs.UART
+WHERE (b.share_bez - bs.share_berlin) >= 0.10
+ORDER BY diff_pct_points DESC, b.BEZ, b.UART;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+
+# Das DataFrame df ist leer. Ohne Daten können keine Bezirke identifiziert werden.
+# Ausgabe einer klaren, datenbasierten Meldung.
+print("Keine Auswertung möglich: Das DataFrame 'df' ist leer (0 Zeilen).")
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Keine Daten gefunden.
+
+\clearpage

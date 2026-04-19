@@ -1,0 +1,80 @@
+\subsection{Experiment 2 - Frage 30 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q30_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.85 s \\
+\textbf{Frage Nr.:} & 30 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses zu den LOR, die einen Anteil schwerer Unfälle aufweisen, der mindestens 10 Prozentpunkte über oder unter dem Berliner Durchschnitt liegt, unter Berücksichtigung nur von Räumen mit mindestens 30 Unfällen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH lor_stats AS (
+  SELECT
+    LOR_AB_2021 AS lor,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents,
+    1.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*) AS severe_share
+  FROM accidents
+  WHERE LOR_AB_2021 IS NOT NULL
+  GROUP BY LOR_AB_2021
+  HAVING COUNT(*) >= 30
+), berlin_avg AS (
+  SELECT
+    1.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*) AS berlin_severe_share
+  FROM accidents
+  WHERE LOR_AB_2021 IS NOT NULL
+)
+SELECT
+  l.lor,
+  l.total_accidents,
+  l.severe_accidents,
+  ROUND(l.severe_share * 100, 2) AS severe_share_pct,
+  ROUND(b.berlin_severe_share * 100, 2) AS berlin_severe_share_pct,
+  ROUND((l.severe_share - b.berlin_severe_share) * 100, 2) AS diff_pct_points,
+  CASE
+    WHEN l.severe_share >= b.berlin_severe_share + 0.10 THEN 'mindestens 10 Prozentpunkte über dem Berliner Durchschnitt'
+    WHEN l.severe_share <= b.berlin_severe_share - 0.10 THEN 'mindestens 10 Prozentpunkte unter dem Berliner Durchschnitt'
+    ELSE 'nahe am Berliner Durchschnitt'
+  END AS einordnung
+FROM lor_stats l
+CROSS JOIN berlin_avg b
+WHERE ABS(l.severe_share - b.berlin_severe_share) >= 0.10
+ORDER BY diff_pct_points DESC, l.total_accidents DESC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die LOR mit mindestens 30 Unfällen und einem Anteil schwerer Unfälle von mindestens 10 Prozentpunkten über dem Berliner Durchschnitt liegen vor allem in einzelnen Räumen mit deutlich erhöhter Schwerequote: Spitzenreiter ist LOR 5100315.0 mit 41,3 \% schweren Unfällen und damit 26,26 Prozentpunkten über dem Berliner Durchschnitt (15,05 \%). Insgesamt zeigt sich hier eine kleine Gruppe von LOR mit auffällig hoher Belastung, während andere LOR mit ähnlich vielen Unfällen deutlich unter dem Berliner Durchschnitt liegen und damit eher auf vergleichsweise weniger schwere Unfallfolgen hindeuten.
+
+\clearpage

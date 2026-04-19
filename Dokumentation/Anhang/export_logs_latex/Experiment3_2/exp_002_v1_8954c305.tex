@@ -1,0 +1,68 @@
+\subsection{Experiment 3 - Frage 2 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q2_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 7.78 s \\
+\textbf{Frage Nr.:} & 2 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie verteilt sich die Anzahl der Unfälle auf die einzelnen Berliner Bezirke?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie verteilt sich die Anzahl der Unfälle auf die einzelnen Berliner Bezirke?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  BEZ AS bezirk,
+  COUNT(*) AS anzahl_unfaelle
+FROM accidents
+GROUP BY BEZ
+ORDER BY anzahl_unfaelle DESC, bezirk ASC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Anzahl der Unfälle verteilt sich auf die Berliner Bezirke wie folgt:
+
+- Bezirk 1: 3.593 Unfälle
+- Bezirk 4: 2.784 Unfälle
+- Bezirk 2: 2.281 Unfälle
+- Bezirk 7: 2.120 Unfälle
+- Bezirk 3: 2.096 Unfälle
+- Bezirk 9: 1.634 Unfälle
+- Bezirk 8: 1.621 Unfälle
+- Bezirk 6: 1.600 Unfälle
+- Bezirk 12: 1.535 Unfälle
+- Bezirk 5: 1.447 Unfälle
+- Bezirk 11: 1.269 Unfälle
+- Bezirk 10: 1.097 Unfälle
+
+\clearpage

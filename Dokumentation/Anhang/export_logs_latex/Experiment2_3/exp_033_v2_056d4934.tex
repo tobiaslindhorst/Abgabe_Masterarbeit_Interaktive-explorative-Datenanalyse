@@ -1,0 +1,107 @@
+\subsection{Experiment 2 - Frage 33 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q33_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 8.19 s \\
+\textbf{Frage Nr.:} & 33 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gebe die Bezeichnungen der Lichtverhältnisse verständlich aus und verwende diese bei der Achsenbezeichnung} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gebe die Bezeichnungen der Lichtverhältnisse verständlich aus und verwende diese bei der Achsenbezeichnung in der Visualisierung der Unfallstunden nach Lichtverhältnissen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  USTUNDE,
+  CASE ULICHTVERH
+    WHEN 0 THEN 'Tageslicht'
+    WHEN 1 THEN 'Dämmerung'
+    WHEN 2 THEN 'Dunkelheit'
+    ELSE 'Unbekannt'
+  END AS Lichtverhaeltnis,
+  COUNT(*) AS Unfallanzahl
+FROM accidents
+GROUP BY USTUNDE, ULICHTVERH
+ORDER BY USTUNDE, ULICHTVERH;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Verständliche Bezeichnungen für die Lichtverhältnisse
+licht_map = {
+    'Tageslicht': 'Tageslicht',
+    'Dunkelheit': 'Dunkelheit',
+    'Dämmerung': 'Dämmerung'
+}
+
+df_plot = df.copy()
+df_plot['Lichtverhaeltnis_lesbar'] = df_plot['Lichtverhaeltnis'].map(licht_map).fillna(df_plot['Lichtverhaeltnis'])
+
+# Sortierung der Stunden für eine saubere Darstellung
+stunden_sort = sorted(df_plot['USTUNDE'].unique())
+licht_sort = ['Tageslicht', 'Dämmerung', 'Dunkelheit']
+
+plt.figure(figsize=(12, 6))
+sns.barplot(
+    data=df_plot,
+    x='USTUNDE',
+    y='Unfallanzahl',
+    hue='Lichtverhaeltnis_lesbar',
+    order=stunden_sort,
+    hue_order=[x for x in licht_sort if x in df_plot['Lichtverhaeltnis_lesbar'].unique()]
+)
+
+plt.title('Unfallstunden nach Lichtverhältnissen')
+plt.xlabel('Unfallstunde')
+plt.ylabel('Anzahl Unfälle')
+plt.legend(title='Lichtverhältnisse')
+plt.tight_layout()
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Lichtverhältnisse wurden verständlich bezeichnet und in der Achsenbeschriftung entsprechend verwendet. Die Grafik zu den Unfallstunden nach Lichtverhältnissen wurde erfolgreich generiert und angezeigt.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_3/images/fig_056d4934-29e8-4eb1-b2e2-1959d0dd6814_1776515759_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 33 - Durchlauf 3 (Versuch 2)}
+    \label{fig:exp2_q33_run3_att2}
+\end{figure}
+
+\clearpage

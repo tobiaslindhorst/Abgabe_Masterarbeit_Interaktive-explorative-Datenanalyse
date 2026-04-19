@@ -1,0 +1,65 @@
+\subsection{Experiment 2 - Frage 14 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q14_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.27 s \\
+\textbf{Frage Nr.:} & 14 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte gib den Bezirksnamen aus.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie lautet der Name des Bezirks, in dem der Anteil von Unfällen mit Kraftradbeteiligung an allen Unfällen des Bezirks am höchsten ist?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH district_totals AS (
+  SELECT
+    BEZ,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN ISTKRAD = 1 THEN 1 ELSE 0 END) AS motorcycle_accidents
+  FROM accidents
+  GROUP BY BEZ
+), district_shares AS (
+  SELECT
+    BEZ,
+    1.0 * motorcycle_accidents / total_accidents AS motorcycle_share
+  FROM district_totals
+)
+SELECT BEZ
+FROM district_shares
+ORDER BY motorcycle_share DESC
+LIMIT 1;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Der Bezirksname ist: 5.
+
+\clearpage

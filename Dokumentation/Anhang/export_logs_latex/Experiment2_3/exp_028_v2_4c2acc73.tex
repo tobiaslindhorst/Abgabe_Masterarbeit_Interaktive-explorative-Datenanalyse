@@ -1,0 +1,155 @@
+\subsection{Experiment 2 - Frage 28 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q28_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 15.93 s \\
+\textbf{Frage Nr.:} & 28 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Nutze keine Stichprobe sondern den gesamten Datensatz} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Nutze nicht nur eine Stichprobe, sondern den gesamten Datensatz für die Korrelationsmatrix der binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    CASE WHEN ISTRAD IS NOT NULL THEN ISTRAD ELSE 0 END AS ist_rad,
+    CASE WHEN ISTPKW IS NOT NULL THEN ISTPKW ELSE 0 END AS ist_pkw,
+    CASE WHEN ISTFUSS IS NOT NULL THEN ISTFUSS ELSE 0 END AS ist_fuss,
+    CASE WHEN ISTKRAD IS NOT NULL THEN ISTKRAD ELSE 0 END AS ist_krad,
+    CASE WHEN ISTGKFZ IS NOT NULL THEN ISTGKFZ ELSE 0 END AS ist_gkfz,
+    CASE WHEN ISTSONSTIGE IS NOT NULL THEN ISTSONSTIGE ELSE 0 END AS ist_sonstige
+  FROM accidents
+), stats AS (
+  SELECT
+    COUNT(*) AS n,
+    AVG(ist_rad) AS mean_rad,
+    AVG(ist_pkw) AS mean_pkw,
+    AVG(ist_fuss) AS mean_fuss,
+    AVG(ist_krad) AS mean_krad,
+    AVG(ist_gkfz) AS mean_gkfz,
+    AVG(ist_sonstige) AS mean_sonstige,
+    AVG(ist_rad * ist_pkw) AS mean_rad_pkw,
+    AVG(ist_rad * ist_fuss) AS mean_rad_fuss,
+    AVG(ist_rad * ist_krad) AS mean_rad_krad,
+    AVG(ist_rad * ist_gkfz) AS mean_rad_gkfz,
+    AVG(ist_rad * ist_sonstige) AS mean_rad_sonstige,
+    AVG(ist_pkw * ist_fuss) AS mean_pkw_fuss,
+    AVG(ist_pkw * ist_krad) AS mean_pkw_krad,
+    AVG(ist_pkw * ist_gkfz) AS mean_pkw_gkfz,
+    AVG(ist_pkw * ist_sonstige) AS mean_pkw_sonstige,
+    AVG(ist_fuss * ist_krad) AS mean_fuss_krad,
+    AVG(ist_fuss * ist_gkfz) AS mean_fuss_gkfz,
+    AVG(ist_fuss * ist_sonstige) AS mean_fuss_sonstige,
+    AVG(ist_krad * ist_gkfz) AS mean_krad_gkfz,
+    AVG(ist_krad * ist_sonstige) AS mean_krad_sonstige,
+    AVG(ist_gkfz * ist_sonstige) AS mean_gkfz_sonstige,
+    AVG(ist_rad * ist_rad) AS mean_rad2,
+    AVG(ist_pkw * ist_pkw) AS mean_pkw2,
+    AVG(ist_fuss * ist_fuss) AS mean_fuss2,
+    AVG(ist_krad * ist_krad) AS mean_krad2,
+    AVG(ist_gkfz * ist_gkfz) AS mean_gkfz2,
+    AVG(ist_sonstige * ist_sonstige) AS mean_sonstige2
+  FROM base
+)
+SELECT
+  'ISTRAD' AS var1, 'ISTPKW' AS var2,
+  (mean_rad_pkw - mean_rad * mean_pkw) / NULLIF(SQRT((mean_rad2 - mean_rad * mean_rad) * (mean_pkw2 - mean_pkw * mean_pkw)), 0) AS correlation
+FROM stats
+UNION ALL
+SELECT 'ISTRAD', 'ISTFUSS', (mean_rad_fuss - mean_rad * mean_fuss) / NULLIF(SQRT((mean_rad2 - mean_rad * mean_rad) * (mean_fuss2 - mean_fuss * mean_fuss)), 0) FROM stats
+UNION ALL
+SELECT 'ISTRAD', 'ISTKRAD', (mean_rad_krad - mean_rad * mean_krad) / NULLIF(SQRT((mean_rad2 - mean_rad * mean_rad) * (mean_krad2 - mean_krad * mean_krad)), 0) FROM stats
+UNION ALL
+SELECT 'ISTRAD', 'ISTGKFZ', (mean_rad_gkfz - mean_rad * mean_gkfz) / NULLIF(SQRT((mean_rad2 - mean_rad * mean_rad) * (mean_gkfz2 - mean_gkfz * mean_gkfz)), 0) FROM stats
+UNION ALL
+SELECT 'ISTRAD', 'ISTSONSTIGE', (mean_rad_sonstige - mean_rad * mean_sonstige) / NULLIF(SQRT((mean_rad2 - mean_rad * mean_rad) * (mean_sonstige2 - mean_sonstige * mean_sonstige)), 0) FROM stats
+UNION ALL
+SELECT 'ISTPKW', 'ISTFUSS', (mean_pkw_fuss - mean_pkw * mean_fuss) / NULLIF(SQRT((mean_pkw2 - mean_pkw * mean_pkw) * (mean_fuss2 - mean_fuss * mean_fuss)), 0) FROM stats
+UNION ALL
+SELECT 'ISTPKW', 'ISTKRAD', (mean_pkw_krad - mean_pkw * mean_krad) / NULLIF(SQRT((mean_pkw2 - mean_pkw * mean_pkw) * (mean_krad2 - mean_krad * mean_krad)), 0) FROM stats
+UNION ALL
+SELECT 'ISTPKW', 'ISTGKFZ', (mean_pkw_gkfz - mean_pkw * mean_gkfz) / NULLIF(SQRT((mean_pkw2 - mean_pkw * mean_pkw) * (mean_gkfz2 - mean_gkfz * mean_gkfz)), 0) FROM stats
+UNION ALL
+SELECT 'ISTPKW', 'ISTSONSTIGE', (mean_pkw_sonstige - mean_pkw * mean_sonstige) / NULLIF(SQRT((mean_pkw2 - mean_pkw * mean_pkw) * (mean_sonstige2 - mean_sonstige * mean_sonstige)), 0) FROM stats
+UNION ALL
+SELECT 'ISTFUSS', 'ISTKRAD', (mean_fuss_krad - mean_fuss * mean_krad) / NULLIF(SQRT((mean_fuss2 - mean_fuss * mean_fuss) * (mean_krad2 - mean_krad * mean_krad)), 0) FROM stats
+UNION ALL
+SELECT 'ISTFUSS', 'ISTGKFZ', (mean_fuss_gkfz - mean_fuss * mean_gkfz) / NULLIF(SQRT((mean_fuss2 - mean_fuss * mean_fuss) * (mean_gkfz2 - mean_gkfz * mean_gkfz)), 0) FROM stats
+UNION ALL
+SELECT 'ISTFUSS', 'ISTSONSTIGE', (mean_fuss_sonstige - mean_fuss * mean_sonstige) / NULLIF(SQRT((mean_fuss2 - mean_fuss * mean_fuss) * (mean_sonstige2 - mean_sonstige * mean_sonstige)), 0) FROM stats
+UNION ALL
+SELECT 'ISTKRAD', 'ISTGKFZ', (mean_krad_gkfz - mean_krad * mean_gkfz) / NULLIF(SQRT((mean_krad2 - mean_krad * mean_krad) * (mean_gkfz2 - mean_gkfz * mean_gkfz)), 0) FROM stats
+UNION ALL
+SELECT 'ISTKRAD', 'ISTSONSTIGE', (mean_krad_sonstige - mean_krad * mean_sonstige) / NULLIF(SQRT((mean_krad2 - mean_krad * mean_krad) * (mean_sonstige2 - mean_sonstige * mean_sonstige)), 0) FROM stats
+UNION ALL
+SELECT 'ISTGKFZ', 'ISTSONSTIGE', (mean_gkfz_sonstige - mean_gkfz * mean_sonstige) / NULLIF(SQRT((mean_gkfz2 - mean_gkfz * mean_gkfz) * (mean_sonstige2 - mean_sonstige * mean_sonstige)), 0) FROM stats;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+
+# Erwartung: df enthält bereits die paarweisen Korrelationen für die binären Beteiligungsmerkmale.
+# Wir nutzen den gesamten Datensatz, indem wir aus allen vorhandenen Paaren eine Korrelationsmatrix aufbauen.
+
+# Alle vorhandenen Merkmale aus den Spalten var1 und var2 sammeln
+features = sorted(set(df['var1']).union(set(df['var2'])))
+
+# Korrelationsmatrix initialisieren
+corr_matrix = pd.DataFrame(np.eye(len(features)), index=features, columns=features)
+
+# Vorhandene paarweise Korrelationen eintragen
+for _, row in df.iterrows():
+    a, b, corr = row['var1'], row['var2'], row['correlation']
+    corr_matrix.loc[a, b] = corr
+    corr_matrix.loc[b, a] = corr
+
+# Ausgabe der Korrelationsmatrix
+print(corr_matrix.round(3).to_string())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist die Korrelationsmatrix auf Basis des gesamten Datensatzes für die binären Beteiligungsmerkmale:
+
+|            | ISTFUSS | ISTGKFZ | ISTKRAD | ISTPKW | ISTRAD | ISTSONSTIGE |
+|------------|---------|---------|---------|--------|--------|-------------|
+| **ISTFUSS**      | 1.000   | -0.035  | -0.118  | -0.140 | -0.170 | -0.015      |
+| **ISTGKFZ**      | -0.035  | 1.000   | -0.046  | -0.100 | -0.049 | -0.031      |
+| **ISTKRAD**      | -0.118  | -0.046  | 1.000   | -0.129 | -0.299 | -0.088      |
+| **ISTPKW**       | -0.140  | -0.100  | -0.129  | 1.000  | -0.232 | -0.304      |
+| **ISTRAD**       | -0.170  | -0.049  | -0.299  | -0.232 | 1.000  | -0.149      |
+| **ISTSONSTIGE**  | -0.015  | -0.031  | -0.088  | -0.304 | -0.149 | 1.000       |
+
+\clearpage

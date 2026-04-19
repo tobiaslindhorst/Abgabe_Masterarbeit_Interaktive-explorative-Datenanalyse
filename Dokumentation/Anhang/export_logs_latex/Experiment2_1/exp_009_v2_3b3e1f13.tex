@@ -1,0 +1,74 @@
+\subsection{Experiment 2 - Frage 9 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q9_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.46 s \\
+\textbf{Frage Nr.:} & 9 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Überprüfe noch einmal. ob in beiden Jahren der stärkste Monat August war.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Überprüfe noch einmal, ob in beiden Jahren der August der Monat mit den meisten Unfällen mit Radbeteiligung war.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH monthly_counts AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    COUNT(*) AS accident_count
+  FROM accidents
+  WHERE ISTRAD = 1
+  GROUP BY UJAHR, UMONAT
+),
+ranked_months AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    accident_count,
+    RANK() OVER (PARTITION BY UJAHR ORDER BY accident_count DESC) AS month_rank
+  FROM monthly_counts
+)
+SELECT
+  UJAHR,
+  UMONAT,
+  accident_count,
+  CASE WHEN UMONAT = 8 THEN 1 ELSE 0 END AS is_august,
+  CASE WHEN month_rank = 1 THEN 1 ELSE 0 END AS is_top_month
+FROM ranked_months
+WHERE UJAHR IN (2020, 2021)
+ORDER BY UJAHR, accident_count DESC, UMONAT;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Nein. Im Jahr 2020 war August mit 670 Unfällen der stärkste Monat. Im Jahr 2021 lag der Spitzenmonat jedoch im Juni mit 610 Unfällen; August kam dort mit 560 Unfällen nur auf Platz 2.
+
+\clearpage

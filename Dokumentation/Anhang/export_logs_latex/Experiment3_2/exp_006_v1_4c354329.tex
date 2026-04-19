@@ -1,0 +1,69 @@
+\subsection{Experiment 3 - Frage 6 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q6_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 6.16 s \\
+\textbf{Frage Nr.:} & 6 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie unterscheidet sich die Gesamtzahl der Unfälle zwischen 2020 und 2021 absolut und prozentual?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie unterscheidet sich die Gesamtzahl der Unfälle zwischen 2020 und 2021 absolut und prozentual?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH yearly_counts AS (
+  SELECT
+    UJAHR,
+    COUNT(*) AS total_accidents
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+  GROUP BY UJAHR
+)
+SELECT
+  c2020.total_accidents AS accidents_2020,
+  c2021.total_accidents AS accidents_2021,
+  (c2021.total_accidents - c2020.total_accidents) AS absolute_difference,
+  CASE
+    WHEN c2020.total_accidents = 0 THEN NULL
+    ELSE ROUND(((c2021.total_accidents - c2020.total_accidents) * 100.0) / c2020.total_accidents, 2)
+  END AS percent_difference
+FROM yearly_counts c2020
+JOIN yearly_counts c2021
+  ON c2020.UJAHR = 2020
+ AND c2021.UJAHR = 2021;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Im Jahr 2020 gab es 11.810 Unfälle, im Jahr 2021 waren es 11.267. Das sind 543 Unfälle weniger, was einem Rückgang von 4,6 \% entspricht.
+
+\clearpage

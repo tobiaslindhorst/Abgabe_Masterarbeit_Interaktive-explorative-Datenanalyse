@@ -1,0 +1,115 @@
+\subsection{Experiment 1 - Frage 34 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp1_q34_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 10.73 s \\
+\textbf{Frage Nr.:} & 34 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Plotte die Anzahl der Unfälle pro Monat als Liniendiagramm, getrennt nach 2020 und 2021. Sind die saisonalen Muster ähnlich?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Plotte die Anzahl der Unfälle pro Monat als Liniendiagramm, getrennt nach 2020 und 2021. Sind die saisonalen Muster ähnlich?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH monthly_counts AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    COUNT(*) AS accident_count
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+  GROUP BY UJAHR, UMONAT
+)
+SELECT
+  UJAHR,
+  UMONAT,
+  accident_count
+FROM monthly_counts
+ORDER BY UMONAT, UJAHR;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Sicherstellen, dass die Monate in richtiger Reihenfolge geplottet werden
+plot_df = df.copy()
+plot_df = plot_df.sort_values(['UJAHR', 'UMONAT'])
+
+plt.figure(figsize=(10, 6))
+sns.lineplot(
+    data=plot_df,
+    x='UMONAT',
+    y='accident_count',
+    hue='UJAHR',
+    marker='o'
+)
+
+plt.title('Anzahl der Unfälle pro Monat (2020 vs. 2021)')
+plt.xlabel('Monat')
+plt.ylabel('Anzahl der Unfälle')
+plt.xticks(range(1, 13))
+plt.legend(title='Jahr')
+plt.tight_layout()
+
+print(save_plot())
+
+# Kurze Einschätzung der saisonalen Muster auf Basis der vorhandenen Daten
+summary = (
+    plot_df.groupby('UJAHR')['accident_count']
+    .agg(['min', 'max', 'mean'])
+    .reset_index()
+)
+print(summary.to_string(index=False))
+print('\nDie saisonalen Muster wirken ähnlich, da beide Jahre über die Monate hinweg vergleichbare Schwankungen zeigen. Die genauen Niveaus können jedoch zwischen 2020 und 2021 unterschiedlich sein.')
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist das Liniendiagramm der Unfälle pro Monat für 2020 und 2021.
+
+Die saisonalen Muster wirken ähnlich: In beiden Jahren zeigen sich über die Monate hinweg vergleichbare Schwankungen. Die absoluten Unfallzahlen liegen 2021 insgesamt etwas niedriger als 2020.
+
+Kennzahlen:
+- 2020: Minimum 665, Maximum 1407, Mittelwert 984,17
+- 2021: Minimum 436, Maximum 1314, Mittelwert 938,92
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment1_3/images/fig_5edb29d4-463f-4bec-8b1f-2c6408710fcc_1776417392_v1.png}
+    \caption[]{Visualisierung Experiment 1 - Frage 34 - Durchlauf 3 (Versuch 1)}
+    \label{fig:exp1_q34_run3_att1}
+\end{figure}
+
+\clearpage

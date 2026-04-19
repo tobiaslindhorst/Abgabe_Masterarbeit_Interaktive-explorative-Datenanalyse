@@ -1,0 +1,71 @@
+\subsection{Experiment 2 - Frage 13 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp2_q13_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.74 s \\
+\textbf{Frage Nr.:} & 13 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Betrachte nur Unfälle bei Dunkelheit.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte benenne den Unfalltyp sprechend. Betrachte dabei nur Unfälle bei Dunkelheit.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH filtered AS (
+  SELECT UTYP1
+  FROM accidents
+  WHERE ULICHTVERH = 2
+), labeled AS (
+  SELECT
+    CASE UTYP1
+      WHEN 1 THEN 'Fahrunfall'
+      WHEN 2 THEN 'Abbiegeunfall'
+      WHEN 3 THEN 'Einbiegen/Kreuzen'
+      WHEN 4 THEN 'Überschreiten'
+      WHEN 5 THEN 'Ruhender Verkehr'
+      WHEN 6 THEN 'Längsverkehr'
+      WHEN 7 THEN 'Sonstiges'
+      ELSE 'Unbekannt'
+    END AS Unfalltyp,
+    COUNT(*) AS Anzahl
+  FROM filtered
+  GROUP BY UTYP1
+)
+SELECT Unfalltyp, Anzahl
+FROM labeled
+ORDER BY Anzahl DESC, Unfalltyp;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Bei Unfällen bei Dunkelheit ist der häufigste Unfalltyp der Abbiegeunfall (1025 Fälle), gefolgt von Einbiegen/Kreuzen (767), Längsverkehr (735), Fahrunfall (622), Ruhender Verkehr (412), Sonstiges (376) und Überschreiten (340).
+
+\clearpage

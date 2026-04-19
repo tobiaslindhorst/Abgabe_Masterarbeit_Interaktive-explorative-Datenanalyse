@@ -1,0 +1,70 @@
+\subsection{Experiment 2 - Frage 15 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q15_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 5.0 s \\
+\textbf{Frage Nr.:} & 15 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{In welchen Bezirken ist der Anteil von Unfällen mit Beteiligung sonstiger Verkehrsmittel am höchsten? Gib die fünf Bezirke mit den höchsten Anteilen aus.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{In welchen Bezirken ist der Anteil von Unfällen mit Beteiligung sonstiger Verkehrsmittel am höchsten? Gib die fünf Bezirke mit den höchsten Anteilen aus.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH bezirk_stats AS (
+  SELECT
+    BEZ,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN ISTSONSTIGE = 1 THEN 1 ELSE 0 END) AS accidents_with_other_vehicle
+  FROM accidents
+  GROUP BY BEZ
+)
+SELECT
+  BEZ,
+  accidents_with_other_vehicle,
+  total_accidents,
+  ROUND(1.0 * accidents_with_other_vehicle / NULLIF(total_accidents, 0), 4) AS share_other_vehicle
+FROM bezirk_stats
+ORDER BY share_other_vehicle DESC, accidents_with_other_vehicle DESC
+LIMIT 5;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die fünf Bezirke mit dem höchsten Anteil an Unfällen mit Beteiligung sonstiger Verkehrsmittel sind:
+
+1. Bezirk 5 – 17,14 \%
+2. Bezirk 7 – 16,79 \%
+3. Bezirk 10 – 16,32 \%
+4. Bezirk 1 – 16,25 \%
+5. Bezirk 8 – 14,93 \%
+
+\clearpage

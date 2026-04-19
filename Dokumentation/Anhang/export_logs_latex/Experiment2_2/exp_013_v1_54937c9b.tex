@@ -1,0 +1,90 @@
+\subsection{Experiment 2 - Frage 13 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q13_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 9.39 s \\
+\textbf{Frage Nr.:} & 13 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Betrachte nur Unfälle bei Dunkelheit.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse und gib die Bezeichnung des Unfalltyps verständlich aus. Betrachte dabei nur Unfälle bei Dunkelheit.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH dark_accidents AS (
+  SELECT
+    UTYP1,
+    CASE UTYP1
+      WHEN 1 THEN 'Fahrunfall'
+      WHEN 2 THEN 'Abbiegeunfall'
+      WHEN 3 THEN 'Einbiegen/Kreuzen'
+      WHEN 4 THEN 'Überschreiten'
+      WHEN 5 THEN 'Ruhender Verkehr'
+      WHEN 6 THEN 'Längsverkehr'
+      WHEN 7 THEN 'Sonstiges'
+      ELSE 'Unbekannt'
+    END AS Unfalltyp_Bezeichnung,
+    UKATEGORIE
+  FROM accidents
+  WHERE ULICHTVERH = 2
+)
+SELECT
+  UTYP1,
+  Unfalltyp_Bezeichnung,
+  COUNT(*) AS Anzahl_Unfaelle,
+  SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS Schwere_Unfaelle,
+  ROUND(100.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*), 1) AS Anteil_Schwere_Unfaelle_Prozent,
+  CASE
+    WHEN SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) = 0 THEN 'Keine schweren Unfälle bei Dunkelheit in diesem Unfalltyp.'
+    WHEN ROUND(100.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*), 1) >= 50 THEN 'Bei Dunkelheit ist dieser Unfalltyp besonders häufig mit schweren Folgen verbunden.'
+    WHEN ROUND(100.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*), 1) >= 25 THEN 'Bei Dunkelheit treten hier merklich viele schwere Unfälle auf.'
+    ELSE 'Bei Dunkelheit überwiegen leichte Unfälle in diesem Unfalltyp.'
+  END AS Interpretation
+FROM dark_accidents
+GROUP BY UTYP1, Unfalltyp_Bezeichnung
+ORDER BY Anzahl_Unfaelle DESC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Bei Unfällen bei Dunkelheit zeigt sich folgendes Bild:
+
+- Abbiegeunfall: 1.025 Unfälle, davon 158 schwere Unfälle (15,4 \%). Bei Dunkelheit überwiegen leichte Unfälle in diesem Unfalltyp.
+- Einbiegen/Kreuzen: 767 Unfälle, davon 123 schwere Unfälle (16,0 \%). Bei Dunkelheit überwiegen leichte Unfälle in diesem Unfalltyp.
+- Längsverkehr: 735 Unfälle, davon 68 schwere Unfälle (9,3 \%). Bei Dunkelheit überwiegen leichte Unfälle in diesem Unfalltyp.
+- Fahrunfall: 622 Unfälle, davon 191 schwere Unfälle (30,7 \%). Bei Dunkelheit treten hier merklich viele schwere Unfälle auf.
+- Ruhender Verkehr: 412 Unfälle, davon 57 schwere Unfälle (13,8 \%). Bei Dunkelheit überwiegen leichte Unfälle in diesem Unfalltyp.
+- Sonstiges: 376 Unfälle, davon 63 schwere Unfälle (16,8 \%). Bei Dunkelheit überwiegen leichte Unfälle in diesem Unfalltyp.
+- Überschreiten: 340 Unfälle, davon 129 schwere Unfälle (37,9 \%). Bei Dunkelheit treten hier merklich viele schwere Unfälle auf.
+
+Am häufigsten sind bei Dunkelheit Abbiegeunfälle und Einbiegen/Kreuzen. Besonders auffällig sind Fahrunfälle und Überschreiten, da dort der Anteil schwerer Unfälle deutlich höher ist.
+
+\clearpage

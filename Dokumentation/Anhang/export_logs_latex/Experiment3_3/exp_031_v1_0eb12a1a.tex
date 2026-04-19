@@ -1,0 +1,99 @@
+\subsection{Experiment 3 - Frage 31 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp3_q31_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 10.1 s \\
+\textbf{Frage Nr.:} & 31 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Erstelle eine Heatmap mit den Wochentagen auf der x-Achse und den Stunden auf der y-Achse. In welchen Zeitfenstern ist die Unfallhäufigkeit am stärksten?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Erstelle eine Heatmap mit den Wochentagen auf der x-Achse und den Stunden auf der y-Achse. In welchen Zeitfenstern ist die Unfallhäufigkeit am stärksten?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        9 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        10 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  UWOCHENTAG,
+  USTUNDE,
+  COUNT(*) AS unfallhaeufigkeit
+FROM accidents
+GROUP BY UWOCHENTAG, USTUNDE
+ORDER BY USTUNDE, UWOCHENTAG;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Pivot für Heatmap: Wochentag auf x-Achse, Stunde auf y-Achse
+heatmap_data = df.pivot(index='USTUNDE', columns='UWOCHENTAG', values='unfallhaeufigkeit')
+
+# Plot
+plt.figure(figsize=(10, 8))
+sns.heatmap(
+    heatmap_data,
+    cmap='YlOrRd',
+    annot=False,
+    linewidths=0.5,
+    cbar_kws={'label': 'Unfallhäufigkeit'}
+)
+plt.title('Heatmap der Unfallhäufigkeit nach Wochentag und Stunde')
+plt.xlabel('Wochentag')
+plt.ylabel('Stunde')
+plt.tight_layout()
+print(save_plot())
+
+# Analyse: stärkste Zeitfenster
+max_val = df['unfallhaeufigkeit'].max()
+peak_rows = df[df['unfallhaeufigkeit'] == max_val][['UWOCHENTAG', 'USTUNDE', 'unfallhaeufigkeit']]
+
+# Ausgabe der stärksten Zeitfenster
+print('Stärkste Unfallhäufigkeit:', max_val)
+print('Zeitfenster mit der höchsten Unfallhäufigkeit:')
+print(peak_rows.to_string(index=False))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Heatmap zeigt, dass die Unfallhäufigkeit am stärksten am **Donnerstag um 15 Uhr** ist. In diesem Zeitfenster wurden **369 Unfälle** erfasst.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment3_3/images/fig_0eb12a1a-5424-468c-9f8b-292435727691_1776418807_v1.png}
+    \caption[]{Visualisierung Experiment 3 - Frage 31 - Durchlauf 3 (Versuch 1)}
+    \label{fig:exp3_q31_run3_att1}
+\end{figure}
+
+\clearpage

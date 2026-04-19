@@ -1,0 +1,106 @@
+\subsection{Experiment 3 - Frage 27 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q27_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 11.06 s \\
+\textbf{Frage Nr.:} & 27 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie verändern sich Mittelwert und Varianz der monatlichen Unfallzahlen zwischen 2020 und 2021?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie verändern sich Mittelwert und Varianz der monatlichen Unfallzahlen zwischen 2020 und 2021?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        9 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        10 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH monthly_counts AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    COUNT(*) AS accident_count
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+  GROUP BY UJAHR, UMONAT
+), yearly_stats AS (
+  SELECT
+    UJAHR,
+    AVG(accident_count) AS mean_monthly_accidents,
+    AVG(accident_count * accident_count) - AVG(accident_count) * AVG(accident_count) AS variance_monthly_accidents
+  FROM monthly_counts
+  GROUP BY UJAHR
+)
+SELECT
+  UJAHR,
+  mean_monthly_accidents,
+  variance_monthly_accidents
+FROM yearly_stats
+ORDER BY UJAHR;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+# Vergleich der Kennzahlen zwischen 2020 und 2021
+import pandas as pd
+
+# Sicherstellen, dass die Jahre sortiert sind
+res = df.sort_values('UJAHR').reset_index(drop=True)
+
+# Werte extrahieren
+row_2020 = res[res['UJAHR'] == 2020].iloc[0]
+row_2021 = res[res['UJAHR'] == 2021].iloc[0]
+
+mean_2020 = row_2020['mean_monthly_accidents']
+mean_2021 = row_2021['mean_monthly_accidents']
+var_2020 = row_2020['variance_monthly_accidents']
+var_2021 = row_2021['variance_monthly_accidents']
+
+mean_diff = mean_2021 - mean_2020
+mean_pct = (mean_diff / mean_2020) * 100
+var_diff = var_2021 - var_2020
+var_pct = (var_diff / var_2020) * 100
+
+text = (
+    f"Mittelwert der monatlichen Unfallzahlen sank von {mean_2020:.2f} in 2020 auf {mean_2021:.2f} in 2021. "
+    f"Das entspricht einer Veränderung von {mean_diff:.2f} bzw. {mean_pct:.2f}%.\n"
+    f"Die Varianz stieg von {var_2020:.2f} in 2020 auf {var_2021:.2f} in 2021. "
+    f"Das entspricht einer Veränderung von {var_diff:.2f} bzw. {var_pct:.2f}%.")
+
+print(text)
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Der Mittelwert der monatlichen Unfallzahlen sank von 984,17 im Jahr 2020 auf 938,92 im Jahr 2021. Das entspricht einer Veränderung von -45,25 bzw. -4,60 \%.
+
+Die Varianz stieg von 65.867,14 im Jahr 2020 auf 83.452,91 im Jahr 2021. Das entspricht einer Veränderung von 17.585,77 bzw. 26,70 \%.
+
+\clearpage

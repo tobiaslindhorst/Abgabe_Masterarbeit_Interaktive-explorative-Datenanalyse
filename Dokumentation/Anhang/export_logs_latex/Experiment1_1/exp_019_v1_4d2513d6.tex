@@ -1,0 +1,105 @@
+\subsection{Experiment 1 - Frage 19 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp1_q19_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 8.19 s \\
+\textbf{Frage Nr.:} & 19 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Teile die Unfallkoordinaten LINREFX und LINREFY in ein Raster von 10 x 10 gleich großen Bereichen ein. In welchen drei Rasterzellen treten die meisten schweren Unfälle auf?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Teile die Unfallkoordinaten LINREFX und LINREFY in ein Raster von 10 x 10 gleich großen Bereichen ein. In welchen drei Rasterzellen treten die meisten schweren Unfälle auf?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH bounds AS (
+  SELECT
+    MIN(LINREFX) AS min_x,
+    MAX(LINREFX) AS max_x,
+    MIN(LINREFY) AS min_y,
+    MAX(LINREFY) AS max_y
+  FROM accidents
+  WHERE UKATEGORIE IN (1, 2)
+    AND LINREFX IS NOT NULL
+    AND LINREFY IS NOT NULL
+),
+classified AS (
+  SELECT
+    a.LINREFX,
+    a.LINREFY,
+    CASE
+      WHEN b.max_x = b.min_x THEN 1
+      ELSE CAST(((a.LINREFX - b.min_x) * 10.0 / (b.max_x - b.min_x)) AS INTEGER) + 1
+    END AS x_bin,
+    CASE
+      WHEN b.max_y = b.min_y THEN 1
+      ELSE CAST(((a.LINREFY - b.min_y) * 10.0 / (b.max_y - b.min_y)) AS INTEGER) + 1
+    END AS y_bin
+  FROM accidents a
+  CROSS JOIN bounds b
+  WHERE a.UKATEGORIE IN (1, 2)
+    AND a.LINREFX IS NOT NULL
+    AND a.LINREFY IS NOT NULL
+),
+clipped AS (
+  SELECT
+    CASE WHEN x_bin < 1 THEN 1 WHEN x_bin > 10 THEN 10 ELSE x_bin END AS x_bin,
+    CASE WHEN y_bin < 1 THEN 1 WHEN y_bin > 10 THEN 10 ELSE y_bin END AS y_bin
+  FROM classified
+)
+SELECT
+  x_bin,
+  y_bin,
+  COUNT(*) AS schwere_unfaelle
+FROM clipped
+GROUP BY x_bin, y_bin
+ORDER BY schwere_unfaelle DESC, x_bin, y_bin
+LIMIT 3;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+# Die drei Rasterzellen mit den meisten schweren Unfällen
+# (basierend auf den vorhandenen Spalten x_bin, y_bin und schwere_unfaelle)
+
+result = df.sort_values('schwere_unfaelle', ascending=False).head(3).copy()
+print(result.to_string(index=False))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die drei Rasterzellen mit den meisten schweren Unfällen sind:
+
+1. x\_bin 10, y\_bin 10 – 2627 schwere Unfälle
+2. x\_bin 1, y\_bin 10 – 481 schwere Unfälle
+3. x\_bin 10, y\_bin 1 – 313 schwere Unfälle
+
+\clearpage

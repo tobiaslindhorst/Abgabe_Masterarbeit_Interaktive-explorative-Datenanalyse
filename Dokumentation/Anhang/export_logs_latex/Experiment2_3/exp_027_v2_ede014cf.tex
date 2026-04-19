@@ -1,0 +1,103 @@
+\subsection{Experiment 2 - Frage 27 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q27_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 10.03 s \\
+\textbf{Frage Nr.:} & 27 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses zur Veränderung von Mittelwert und Varianz der monatlichen Unfallzahlen zwischen 2020 und 2021.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH monthly_counts AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    COUNT(*) AS accident_count
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+  GROUP BY UJAHR, UMONAT
+)
+SELECT
+  UJAHR,
+  UMONAT,
+  accident_count
+FROM monthly_counts
+ORDER BY UJAHR, UMONAT;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+
+# Sicherstellen, dass nur vorhandene Spalten genutzt werden
+required_cols = {'UJAHR', 'UMONAT', 'accident_count'}
+missing = required_cols - set(df.columns)
+if missing:
+    raise ValueError(f"Fehlende Spalten im DataFrame: {missing}")
+
+# Monatswerte je Jahr zusammenfassen
+summary = (
+    df.groupby('UJAHR')['accident_count']
+      .agg(mean='mean', var='var', std='std', count='count')
+      .reset_index()
+      .sort_values('UJAHR')
+)
+
+# Veränderung zwischen 2020 und 2021 berechnen
+s2020 = summary.loc[summary['UJAHR'] == 2020].iloc[0]
+s2021 = summary.loc[summary['UJAHR'] == 2021].iloc[0]
+
+mean_diff = s2021['mean'] - s2020['mean']
+var_diff = s2021['var'] - s2020['var']
+mean_pct = (mean_diff / s2020['mean']) * 100 if s2020['mean'] != 0 else float('nan')
+var_pct = (var_diff / s2020['var']) * 100 if pd.notna(s2020['var']) and s2020['var'] != 0 else float('nan')
+
+# Kurze inhaltliche Einordnung
+text = (
+    f"Die monatlichen Unfallzahlen liegen 2021 im Durchschnitt bei {s2021['mean']:.1f} und damit "
+    f"{mean_diff:+.1f} bzw. {mean_pct:+.1f}% gegenüber 2020 ({s2020['mean']:.1f}). "
+    f"Die Varianz hat sich von {s2020['var']:.1f} auf {s2021['var']:.1f} verändert "
+    f"({var_diff:+.1f}, {var_pct:+.1f}%). "
+    f"Inhaltlich spricht das für ein verändertes Niveau der monatlichen Unfallzahlen und — je nach Vorzeichen der Varianzänderung — für eine stärkere bzw. geringere Schwankungsbreite im Jahresvergleich."
+)
+
+print(text)
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die monatlichen Unfallzahlen liegen 2021 im Durchschnitt bei 938,9 und damit um 45,2 bzw. 4,6 \% unter dem Wert von 2020 (984,2). Die Varianz ist von 71.855,1 auf 91.039,5 gestiegen (+19.184,5 bzw. +26,7 \%). Inhaltlich spricht das für ein niedrigeres durchschnittliches Unfallniveau 2021 bei zugleich stärkeren monatlichen Schwankungen im Vergleich zu 2020.
+
+\clearpage

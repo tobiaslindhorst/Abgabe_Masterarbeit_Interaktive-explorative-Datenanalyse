@@ -1,0 +1,56 @@
+\subsection{Experiment 3 - Frage 13 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q13_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 7.87 s \\
+\textbf{Frage Nr.:} & 13 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Betrachte nur Unfälle bei Dunkelheit.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Welcher Unfalltyp nach UTYP1 tritt am häufigsten auf, wenn Radfahrer beteiligt sind und nur Unfälle bei Dunkelheit betrachtet werden?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT UTYP1, COUNT(*) AS anzahl
+FROM accidents
+WHERE ISTRAD = 1
+  AND ULICHTVERH = 2
+GROUP BY UTYP1
+ORDER BY anzahl DESC
+LIMIT 1;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Bei Unfällen mit beteiligten Radfahrern und nur bei Dunkelheit tritt Unfalltyp 2 am häufigsten auf, mit 317 Fällen.
+
+\clearpage

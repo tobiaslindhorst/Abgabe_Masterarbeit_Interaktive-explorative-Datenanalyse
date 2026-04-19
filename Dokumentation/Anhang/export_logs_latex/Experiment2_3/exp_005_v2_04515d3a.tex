@@ -1,0 +1,75 @@
+\subsection{Experiment 2 - Frage 5 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q5_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.57 s \\
+\textbf{Frage Nr.:} & 5 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung der Verteilung der Unfallarten nach UART über den gesamten Datensatz.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH uart_counts AS (
+  SELECT
+    UART,
+    COUNT(*) AS anzahl
+  FROM accidents
+  GROUP BY UART
+),
+legend AS (
+  SELECT 1 AS UART, 'Zusammenstoß mit anfahrendem/anhaltendem/ruhendem Fahrzeug' AS bezeichnung UNION ALL
+  SELECT 2, 'Vorausfahrendes/wartendes Fahrzeug' UNION ALL
+  SELECT 3, 'Seitlich gleiche Richtung' UNION ALL
+  SELECT 4, 'Entgegenkommend' UNION ALL
+  SELECT 5, 'Einbiegend/Kreuzend' UNION ALL
+  SELECT 6, 'Fußgänger' UNION ALL
+  SELECT 7, 'Fahrbahnhindernis' UNION ALL
+  SELECT 8, 'Abkommen rechts' UNION ALL
+  SELECT 9, 'Abkommen links' UNION ALL
+  SELECT 0, 'Sonstige'
+)
+SELECT
+  l.UART,
+  l.bezeichnung,
+  COALESCE(c.anzahl, 0) AS anzahl,
+  ROUND(100.0 * COALESCE(c.anzahl, 0) / SUM(COALESCE(c.anzahl, 0)) OVER (), 2) AS anteil_prozent
+FROM legend l
+LEFT JOIN uart_counts c ON c.UART = l.UART
+ORDER BY anzahl DESC, l.UART;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Verteilung zeigt klar, dass Unfälle in Berlin vor allem im Zusammenhang mit Einbiegen/Kreuzen auftreten: Diese Unfallart ist mit 38,94 \% mit Abstand am häufigsten. Danach folgen Unfälle mit vorausfahrenden oder wartenden Fahrzeugen (17,87 \%) sowie sonstige Unfallarten (14,31 \%). Auch Fußgänger sind mit 11,45 \% ein relevanter Anteil. Deutlich seltener sind Zusammenstöße mit anfahrenden/anhaltenden/ruhenden Fahrzeugen (8,31 \%) und seitliche Kollisionen in gleicher Richtung (5,51 \%). Die übrigen Unfallarten kommen nur noch vereinzelt vor, insbesondere Fahrbahnhindernisse sowie Abkommen nach rechts oder links.
+
+\clearpage

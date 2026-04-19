@@ -1,0 +1,95 @@
+\subsection{Experiment 2 - Frage 20 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q20_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.78 s \\
+\textbf{Frage Nr.:} & 20 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Für welche Bezirke liegt der Anteil einzelner Unfalltypen mindestens 10 Prozentpunkte über dem berlinweiten Anteil desselben Unfalltyps?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Für welche Bezirke liegt der Anteil einzelner Unfalltypen mindestens 10 Prozentpunkte über dem berlinweiten Anteil desselben Unfalltyps?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH accident_types AS (
+    SELECT
+        BEZ,
+        UTYP1,
+        COUNT(*) AS cnt
+    FROM accidents
+    WHERE BEZ IS NOT NULL
+      AND UTYP1 IS NOT NULL
+    GROUP BY BEZ, UTYP1
+),
+bez_totals AS (
+    SELECT
+        BEZ,
+        SUM(cnt) AS bez_cnt
+    FROM accident_types
+    GROUP BY BEZ
+),
+berlin_totals AS (
+    SELECT
+        UTYP1,
+        SUM(cnt) AS berlin_type_cnt,
+        SUM(SUM(cnt)) OVER () AS berlin_total_cnt
+    FROM accident_types
+    GROUP BY UTYP1
+),
+shares AS (
+    SELECT
+        a.BEZ,
+        a.UTYP1,
+        1.0 * a.cnt / b.bez_cnt AS bez_share,
+        1.0 * bt.berlin_type_cnt / bt.berlin_total_cnt AS berlin_share,
+        (1.0 * a.cnt / b.bez_cnt) - (1.0 * bt.berlin_type_cnt / bt.berlin_total_cnt) AS share_diff
+    FROM accident_types a
+    JOIN bez_totals b
+      ON a.BEZ = b.BEZ
+    JOIN berlin_totals bt
+      ON a.UTYP1 = bt.UTYP1
+)
+SELECT
+    BEZ,
+    UTYP1,
+    ROUND(bez_share * 100, 2) AS bezirk_anteil_prozent,
+    ROUND(berlin_share * 100, 2) AS berlin_anteil_prozent,
+    ROUND(share_diff * 100, 2) AS differenz_prozentpunkte
+FROM shares
+WHERE share_diff >= 0.10
+ORDER BY differenz_prozentpunkte DESC, BEZ, UTYP1;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Keine Daten gefunden.
+
+\clearpage

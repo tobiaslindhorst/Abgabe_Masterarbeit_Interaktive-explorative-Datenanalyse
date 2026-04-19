@@ -1,0 +1,113 @@
+\subsection{Experiment 2 - Frage 32 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q32_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.29 s \\
+\textbf{Frage Nr.:} & 32 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses zur Unfallschwere pro Bezirk, insbesondere zum Bezirk mit dem relativ höchsten Anteil schwerer Unfälle.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH bezirk_stats AS (
+  SELECT
+    BEZ,
+    COUNT(*) AS anzahl_unfaelle,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS schwere_unfaelle,
+    ROUND(1.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*), 4) AS anteil_schwer
+  FROM accidents
+  GROUP BY BEZ
+),
+ranked AS (
+  SELECT
+    BEZ,
+    anzahl_unfaelle,
+    schwere_unfaelle,
+    anteil_schwer,
+    RANK() OVER (ORDER BY anteil_schwer DESC, schwere_unfaelle DESC, anzahl_unfaelle DESC) AS rnk
+  FROM bezirk_stats
+)
+SELECT
+  BEZ,
+  anzahl_unfaelle,
+  schwere_unfaelle,
+  anteil_schwer,
+  CASE
+    WHEN rnk = 1 THEN 'Bezirk mit dem relativ höchsten Anteil schwerer Unfälle'
+    ELSE 'Andere Bezirke'
+  END AS einordnung
+FROM ranked
+ORDER BY anteil_schwer DESC, schwere_unfaelle DESC, anzahl_unfaelle DESC;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# Sicherstellen, dass nach Bezirk sortiert wird
+plot_df = df.sort_values('BEZ').copy()
+
+# Bezirk mit dem höchsten relativen Anteil schwerer Unfälle
+max_row = plot_df.loc[plot_df['severe_share'].idxmax()]
+max_bez = int(max_row['BEZ'])
+max_share = float(max_row['severe_share'])
+
+# Gestapeltes Balkendiagramm: schwere vs. übrige Unfälle
+plot_df['non_severe_accidents'] = plot_df['total_accidents'] - plot_df['severe_accidents']
+
+plt.figure(figsize=(12, 6))
+plt.bar(plot_df['BEZ'].astype(str), plot_df['non_severe_accidents'], label='Nicht schwere Unfälle')
+plt.bar(plot_df['BEZ'].astype(str), plot_df['severe_accidents'], bottom=plot_df['non_severe_accidents'], label='Schwere Unfälle')
+plt.xlabel('Bezirk (BEZ)')
+plt.ylabel('Anzahl Unfälle')
+plt.title('Unfallschwere pro Bezirk')
+plt.legend()
+plt.tight_layout()
+
+print(save_plot())
+print(f'Bezirk {max_bez} weist relativ den höchsten Anteil schwerer Unfälle auf ({max_share:.2%}).')
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Grafik zeigt: Bezirk 5 weist relativ den höchsten Anteil schwerer Unfälle auf (20,87 \%). Damit fällt dieser Bezirk im Vergleich zu den anderen Bezirken besonders durch einen höheren Anteil schwerer Unfallfolgen auf.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_3/images/fig_6a89ce00-45ae-41f7-bbbd-79a517509939_1776515501_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 32 - Durchlauf 3 (Versuch 2)}
+    \label{fig:exp2_q32_run3_att2}
+\end{figure}
+
+\clearpage

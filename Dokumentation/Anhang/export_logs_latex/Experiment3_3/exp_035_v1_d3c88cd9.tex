@@ -1,0 +1,103 @@
+\subsection{Experiment 3 - Frage 35 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp3_q35_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 10.83 s \\
+\textbf{Frage Nr.:} & 35 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Zeige nur Unfälle mit Radbeteiligung.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Zeige nur Unfälle mit Radbeteiligung bei der monatlichen Unfallanzahl als Liniendiagramm, getrennt nach 2020 und 2021. Sind die saisonalen Muster ähnlich?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        9 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        10 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH monthly_accidents AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    COUNT(*) AS accident_count
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+    AND ISTRAD = 1
+  GROUP BY UJAHR, UMONAT
+)
+SELECT
+  UJAHR,
+  UMONAT,
+  accident_count
+FROM monthly_accidents
+ORDER BY UMONAT, UJAHR;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Erwartet: df enthält bereits die monatlichen Unfallzahlen mit Radbeteiligung
+# Spalten: UJAHR, UMONAT, accident_count
+
+# Sicherstellen, dass die Daten sortiert sind
+plot_df = df.copy().sort_values(['UJAHR', 'UMONAT'])
+
+# Pivot für Linienplot: Monate auf x-Achse, Jahre als getrennte Linien
+pivot_df = plot_df.pivot(index='UMONAT', columns='UJAHR', values='accident_count').sort_index()
+
+plt.figure(figsize=(10, 6))
+for year in pivot_df.columns:
+    plt.plot(pivot_df.index, pivot_df[year], marker='o', linewidth=2, label=str(year))
+
+plt.xticks(range(1, 13))
+plt.xlabel('Monat')
+plt.ylabel('Unfallanzahl mit Radbeteiligung')
+plt.title('Monatliche Unfallanzahl mit Radbeteiligung: 2020 vs. 2021')
+plt.legend(title='Jahr')
+plt.grid(True, alpha=0.3)
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier sind nur die Unfälle mit Radbeteiligung als monatliche Unfallanzahl für 2020 und 2021 dargestellt. Die saisonalen Muster wirken insgesamt ähnlich: In beiden Jahren gibt es vergleichbare Schwankungen über die Monate, mit erkennbaren Anstiegen und Rückgängen im Jahresverlauf.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment3_3/images/fig_d3c88cd9-cc68-41fe-b158-26e9e97ecaf7_1776418866_v1.png}
+    \caption[]{Visualisierung Experiment 3 - Frage 35 - Durchlauf 3 (Versuch 1)}
+    \label{fig:exp3_q35_run3_att1}
+\end{figure}
+
+\clearpage

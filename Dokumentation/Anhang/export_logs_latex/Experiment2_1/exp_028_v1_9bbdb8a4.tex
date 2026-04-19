@@ -1,0 +1,152 @@
+\subsection{Experiment 2 - Frage 28 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp2_q28_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 10.82 s \\
+\textbf{Frage Nr.:} & 28 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Erstelle eine Korrelationsmatrix für die binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln. Welche auffälligen positiven oder negativen Zusammenhänge zeigen sich?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Erstelle eine Korrelationsmatrix für die binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln. Welche auffälligen positiven oder negativen Zusammenhänge zeigen sich?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: False \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Fehlgeschlagene Validierungen (Self-Correction)}
+\textbf{Fehlgeschlagener Python-Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# Korrelationsmatrix für die binären Beteiligungsmerkmale
+cols = ['rad', 'pkw', 'fuss', 'krad', 'gkfz', 'sonstige']
+corr = df[cols].corr()
+
+# Ausgabe der Matrix als Text
+print('Korrelationsmatrix:')
+print(corr.round(3).to_string())
+
+# Auffällige Zusammenhänge identifizieren (ohne Diagonale)
+stacked = corr.where(~pd.np.eye(len(corr), dtype=bool)).stack().sort_values()
+# Nur eindeutige Paare (oberes Dreieck)
+unique_pairs = []
+seen = set()
+for (a, b), val in stacked.items():
+    key = tuple(sorted((a, b)))
+    if key not in seen:
+        seen.add(key)
+        unique_pairs.append((a, b, val))
+
+# Sortiert nach absoluter Stärke
+unique_pairs = sorted(unique_pairs, key=lambda x: abs(x[2]), reverse=True)
+
+print('\nAuffällige Zusammenhänge (nach absoluter Korrelation sortiert):')
+for a, b, val in unique_pairs[:10]:
+    print(f'{a} vs. {b}: {val:.3f}')
+
+# Heatmap als Visualisierung
+plt.figure(figsize=(8, 6))
+sns.heatmap(corr, annot=True, fmt='.2f', cmap='coolwarm', vmin=-1, vmax=1, square=True)
+plt.title('Korrelationsmatrix der Beteiligungsmerkmale')
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\textbf{Feedback:} \textit{module 'pandas' has no attribute 'np'}
+\vspace{1em}
+
+
+\subsubsection*{3. Finale Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    CASE WHEN ISTRAD = 1 THEN 1 ELSE 0 END AS rad,
+    CASE WHEN ISTPKW = 1 THEN 1 ELSE 0 END AS pkw,
+    CASE WHEN ISTFUSS = 1 THEN 1 ELSE 0 END AS fuss,
+    CASE WHEN ISTKRAD = 1 THEN 1 ELSE 0 END AS krad,
+    CASE WHEN ISTGKFZ = 1 THEN 1 ELSE 0 END AS gkfz,
+    CASE WHEN ISTSONSTIGE = 1 THEN 1 ELSE 0 END AS sonstige
+  FROM accidents
+)
+SELECT
+  rad,
+  pkw,
+  fuss,
+  krad,
+  gkfz,
+  sonstige
+FROM base
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# Korrelationsmatrix für die binären Beteiligungsmerkmale
+cols = ['rad', 'pkw', 'fuss', 'krad', 'gkfz', 'sonstige']
+corr = df[cols].corr()
+
+# Ausgabe der Matrix als Text
+print('Korrelationsmatrix:')
+print(corr.round(3).to_string())
+
+# Auffällige Zusammenhänge identifizieren (ohne Diagonale)
+stacked = corr.where(~pd.np.eye(len(corr), dtype=bool)).stack().sort_values()
+# Nur eindeutige Paare (oberes Dreieck)
+unique_pairs = []
+seen = set()
+for (a, b), val in stacked.items():
+    key = tuple(sorted((a, b)))
+    if key not in seen:
+        seen.add(key)
+        unique_pairs.append((a, b, val))
+
+# Sortiert nach absoluter Stärke
+unique_pairs = sorted(unique_pairs, key=lambda x: abs(x[2]), reverse=True)
+
+print('\nAuffällige Zusammenhänge (nach absoluter Korrelation sortiert):')
+for a, b, val in unique_pairs[:10]:
+    print(f'{a} vs. {b}: {val:.3f}')
+
+# Heatmap als Visualisierung
+plt.figure(figsize=(8, 6))
+sns.heatmap(corr, annot=True, fmt='.2f', cmap='coolwarm', vmin=-1, vmax=1, square=True)
+plt.title('Korrelationsmatrix der Beteiligungsmerkmale')
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Berechnung der Korrelationsmatrix ist fehlgeschlagen: Es trat ein Ausführungsfehler auf (module 'pandas' has no attribute 'np'). Daher kann ich aktuell keine belastbaren positiven oder negativen Zusammenhänge zwischen den binären Beteiligungsmerkmalen zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln ausweisen.
+
+\clearpage

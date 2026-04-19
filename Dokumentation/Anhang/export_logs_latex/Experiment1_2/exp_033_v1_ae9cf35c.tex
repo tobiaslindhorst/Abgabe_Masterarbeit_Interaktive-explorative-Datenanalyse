@@ -1,0 +1,100 @@
+\subsection{Experiment 1 - Frage 33 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp1_q33_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 8.86 s \\
+\textbf{Frage Nr.:} & 33 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Visualisiere die Verteilung der Unfallstunden nach Lichtverhältnissen als Heatmap oder gruppiertes Balkendiagramm. Welche zeitlichen Schwerpunkte zeigen sich je Lichtverhältnis?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Visualisiere die Verteilung der Unfallstunden nach Lichtverhältnissen als Heatmap oder gruppiertes Balkendiagramm. Welche zeitlichen Schwerpunkte zeigen sich je Lichtverhältnis?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  ULICHTVERH,
+  USTUNDE,
+  COUNT(*) AS accident_count
+FROM accidents
+WHERE ULICHTVERH IN (0, 1, 2)
+  AND USTUNDE IS NOT NULL
+GROUP BY ULICHTVERH, USTUNDE
+ORDER BY ULICHTVERH, USTUNDE;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import seaborn as sns
+import pandas as pd
+
+# Pivot für Heatmap: Zeilen = Lichtverhältnis, Spalten = Stunde, Werte = Unfallanzahl
+pivot = df.pivot_table(index='ULICHTVERH', columns='USTUNDE', values='accident_count', aggfunc='sum', fill_value=0)
+
+# Plot
+plt.figure(figsize=(14, 5))
+sns.heatmap(pivot, cmap='YlOrRd', linewidths=0.3, linecolor='white')
+plt.title('Verteilung der Unfallstunden nach Lichtverhältnissen')
+plt.xlabel('Uhrzeit (USTUNDE)')
+plt.ylabel('Lichtverhältnis (ULICHTVERH)')
+plt.tight_layout()
+print(save_plot())
+
+# Kurze Auswertung der zeitlichen Schwerpunkte je Lichtverhältnis
+summary = []
+for licht, row in pivot.iterrows():
+    top_hours = row.sort_values(ascending=False).head(3)
+    hours_str = ', '.join([f'{int(h)} Uhr ({int(v)})' for h, v in top_hours.items()])
+    summary.append(f'Lichtverhältnis {licht}: Schwerpunkt(e) bei {hours_str}')
+
+print('\n'.join(summary))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Verteilung der Unfallstunden zeigt je Lichtverhältnis unterschiedliche zeitliche Schwerpunkte:
+
+- Lichtverhältnis 0: deutliche Häufung am Nachmittag, vor allem um 15 Uhr (1940), 14 Uhr (1849) und 13 Uhr (1655).
+- Lichtverhältnis 1: Schwerpunkt eher am späten Nachmittag und Abend, insbesondere um 16 Uhr (199), 20 Uhr (173) und 18 Uhr (169).
+- Lichtverhältnis 2: klare Peaks am Abend, vor allem um 18 Uhr (512), 19 Uhr (509) und 22 Uhr (449).
+
+Insgesamt zeigt sich: Bei Lichtverhältnis 0 liegen die Unfälle stärker im Tagesverlauf, während Lichtverhältnis 1 und 2 eher in die Abendstunden verschoben sind.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment1_2/images/fig_ae9cf35c-2025-4203-9b21-6d4be7c49eb0_1776345218_v1.png}
+    \caption[]{Visualisierung Experiment 1 - Frage 33 - Durchlauf 2 (Versuch 1)}
+    \label{fig:exp1_q33_run2_att1}
+\end{figure}
+
+\clearpage

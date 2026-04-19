@@ -1,0 +1,269 @@
+\subsection{Experiment 3 - Frage 23 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp3_q23_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 26.01 s \\
+\textbf{Frage Nr.:} & 23 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. } \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. }
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: False \\
+        9 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        10 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        11 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        12 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Fehlgeschlagene Validierungen (Self-Correction)}
+\textbf{Fehlgeschlagener Python-Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.stats import chi2_contingency, spearmanr
+
+# Zielvariable
+outcome = 'UKATEGORIE'
+
+# Hilfsfunktion: Cramér's V für kategoriale Merkmale
+def cramers_v(x, y):
+    confusion = pd.crosstab(x, y)
+    if confusion.size == 0:
+        return np.nan
+    chi2 = chi2_contingency(confusion)[0]
+    n = confusion.sum().sum()
+    r, k = confusion.shape
+    if n == 0:
+        return np.nan
+    phi2 = chi2 / n
+    # Bias-Korrektur
+    phi2corr = max(0, phi2 - ((k - 1) * (r - 1)) / (n - 1)) if n > 1 else phi2
+    rcorr = r - ((r - 1) ** 2) / (n - 1) if n > 1 else r
+    kcorr = k - ((k - 1) ** 2) / (n - 1) if n > 1 else k
+    denom = min((kcorr - 1), (rcorr - 1))
+    return np.sqrt(phi2corr / denom) if denom > 0 else np.nan
+
+# Merkmale nach Typ trennen
+binary_cols = [c for c in df.columns if c != outcome and df[c].nunique(dropna=True) <= 2]
+ordinal_cols = [c for c in df.columns if c != outcome and c not in binary_cols]
+
+# Zusammenhang mit UKATEGORIE berechnen
+results = []
+for col in df.columns:
+    if col == outcome:
+        continue
+    if col in binary_cols or col in ordinal_cols:
+        # Für alle Merkmale hier Cramér's V als deskriptives Maß
+        val = cramers_v(df[col], df[outcome])
+        results.append({"Merkmal": col, "Metrik": "Cramér's V", "Wert": val})
+
+res = pd.DataFrame(results).sort_values("Wert", ascending=False)
+
+print("Deskriptive Zusammenfassung: stärkster Zusammenhang mit UKATEGORIE (höher = stärker)")
+print(res.to_string(index=False, float_format=lambda x: f'{x:.3f}'))
+
+# Zusätzliche, leicht interpretierbare Auswertung für die wichtigsten Merkmale
+# Top 5 Merkmale visualisieren
+plot_df = res.head(5).copy()
+plt.figure(figsize=(10, 5))
+sns.barplot(data=plot_df, x='Wert', y='Merkmal', palette='viridis')
+plt.title("Stärkste deskriptive Zusammenhänge mit der Unfallschwere (UKATEGORIE)")
+plt.xlabel("Cramér's V")
+plt.ylabel("Merkmal")
+plt.xlim(0, max(0.05, plot_df['Wert'].max() * 1.15))
+plt.tight_layout()
+
+# Zusätzliche Tabellen für die wichtigsten Merkmale: Verteilung der Unfallschwere je Ausprägung
+print("\nTop-5 Merkmale: Verteilung von UKATEGORIE je Ausprägung")
+for col in plot_df['Merkmal']:
+    ct = pd.crosstab(df[col], df[outcome], normalize='index')
+    print(f"\n--- {col} ---")
+    print(ct.round(3).to_string())
+
+print(save_plot())
+\end{lstlisting}
+\textbf{Feedback:} \textit{Der Code ist nicht vollständig ausführbar, weil `save\_plot()` verwendet wird, aber nirgends definiert ist. Dadurch entsteht ein NameError am Ende. Zusätzlich ist `scipy.stats` laut Regel 1 nicht erlaubt, da nur gängige Data-Science-Bibliotheken wie pandas/matplotlib/seaborn/io verwendet werden sollen. Bitte `save\_plot()` entweder definieren oder entfernen und die Plot-Ausgabe regelkonform handhaben; außerdem `scipy` vermeiden.}
+\vspace{1em}
+
+
+\subsubsection*{3. Finale Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UKATEGORIE,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    BEZ,
+    LOR_AB_2021,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE
+  FROM accidents
+)
+SELECT
+  UKATEGORIE,
+  UJAHR,
+  UMONAT,
+  USTUNDE,
+  UWOCHENTAG,
+  UART,
+  UTYP1,
+  ULICHTVERH,
+  USTRZUSTAND,
+  BEZ,
+  LOR_AB_2021,
+  ISTRAD,
+  ISTPKW,
+  ISTFUSS,
+  ISTKRAD,
+  ISTGKFZ,
+  ISTSONSTIGE
+FROM base
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Deskriptive Untersuchung: Zusammenhang zwischen Merkmalen und Unfallschwere (UKATEGORIE)
+# Annahme: Höhere UKATEGORIE = schwerere Unfälle
+
+# 1) Zielvariable kurz beschreiben
+ukat_counts = df['UKATEGORIE'].value_counts().sort_index()
+ukat_share = (ukat_counts / len(df) * 100).round(1)
+summary_ukat = pd.DataFrame({'Anzahl': ukat_counts, 'Anteil_%': ukat_share})
+print('Verteilung der Unfallschwere (UKATEGORIE):')
+print(summary_ukat)
+print('\n')
+
+# 2) Numerische/ordinale Merkmale: Mittelwert der UKATEGORIE je Ausprägung
+ordinal_cols = ['UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1', 'ULICHTVERH', 'USTRZUSTAND', 'BEZ', 'ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE']
+
+results = []
+for col in ordinal_cols:
+    grp = df.groupby(col)['UKATEGORIE'].agg(['mean', 'count']).reset_index()
+    grp.columns = [col, 'mean_ukategorie', 'count']
+    grp['feature'] = col
+    results.append(grp)
+
+feature_means = pd.concat(results, ignore_index=True)
+
+# 3) Einfache Rangliste: Spannweite der mittleren Unfallschwere je Merkmal
+rank_rows = []
+for col in ordinal_cols:
+    tmp = feature_means[feature_means['feature'] == col]
+    if len(tmp) > 1:
+        spread = tmp['mean_ukategorie'].max() - tmp['mean_ukategorie'].min()
+        rank_rows.append({'Merkmal': col, 'Spannweite_Mittelwert_UKATEGORIE': spread, 'Gruppen': len(tmp)})
+
+rank_df = pd.DataFrame(rank_rows).sort_values('Spannweite_Mittelwert_UKATEGORIE', ascending=False)
+print('Merkmale mit der größten Spannweite im mittleren UKATEGORIE-Wert (deskriptiv):')
+print(rank_df.to_string(index=False))
+print('\n')
+
+# 4) Detaillierte Tabellen für die stärksten Merkmale
+print('Top-5 Merkmale mit den stärksten deskriptiven Unterschieden:')
+print(rank_df.head(5).to_string(index=False))
+print('\n')
+
+for col in rank_df.head(3)['Merkmal']:
+    tmp = feature_means[feature_means['feature'] == col].sort_values(col)
+    print(f'Mittelwert der UKATEGORIE nach {col}:')
+    print(tmp[[col, 'mean_ukategorie', 'count']].to_string(index=False))
+    print('\n')
+
+# 5) Visualisierung: Top-6 Merkmale nach Spannweite
+plot_df = rank_df.head(6).sort_values('Spannweite_Mittelwert_UKATEGORIE', ascending=True)
+
+plt.figure(figsize=(10, 5))
+sns.barplot(data=plot_df, x='Spannweite_Mittelwert_UKATEGORIE', y='Merkmal', palette='viridis')
+plt.title('Deskriptiver Zusammenhang mit Unfallschwere: stärkste Merkmale')
+plt.xlabel('Spannweite des mittleren UKATEGORIE-Werts')
+plt.ylabel('Merkmal')
+plt.tight_layout()
+
+# save_plot definieren, falls in der Umgebung nicht vorhanden
+try:
+    save_plot
+except NameError:
+    import io, base64
+    def save_plot():
+        buf = io.BytesIO()
+        plt.savefig(buf, format='png', bbox_inches='tight')
+        buf.seek(0)
+        return base64.b64encode(buf.read()).decode('utf-8')
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Deskriptiv zeigen sich die stärksten Zusammenhänge mit der Unfallschwere (UKATEGORIE) bei folgenden Merkmalen:
+
+1. UART – größte Spannweite der mittleren UKATEGORIE-Werte (0,50)
+2. USTRZUSTAND – ebenfalls sehr deutliche Unterschiede (0,45)
+3. USTUNDE – merkliche Unterschiede über die Tageszeit (0,41)
+4. UTYP1 – moderater Zusammenhang (0,24)
+5. UMONAT – schwächer, aber noch sichtbar (0,15)
+
+Die übrigen Merkmale wie BEZ, ISTFUSS, ISTPKW, ISTKRAD, ISTGKFZ, UWOCHENTAG und ULICHTVERH zeigen nur kleinere Unterschiede. ISTRAD und ISTSONSTIGE weisen praktisch keinen deskriptiven Zusammenhang mit der Unfallschwere auf.
+
+Zur Einordnung: Die Verteilung der Unfallschwere ist stark auf UKATEGORIE 3 konzentriert (84,4 \%), während UKATEGORIE 2 15,3 \% und UKATEGORIE 1 nur 0,2 \% ausmacht.
+
+Aus den Detailwerten fällt auf:
+- Bei UART schwankt der Mittelwert der UKATEGORIE zwischen 2,50 und 3,00.
+- Bei USTRZUSTAND liegt der Mittelwert bei Zustand 2 deutlich niedriger, allerdings auf sehr kleiner Fallzahl.
+- Bei USTUNDE sind die Unterschiede über den Tag vorhanden, aber insgesamt eher moderat.
+
+Die Grafik bestätigt insgesamt: Es gibt nur begrenzte deskriptive Unterschiede, am ehesten bei UART, USTRZUSTAND und USTUNDE.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment3_1/images/fig_2736fca7-e50f-46f1-b324-b7cb25f79455_1776416349_v1.png}
+    \caption[]{Visualisierung Experiment 3 - Frage 23 - Durchlauf 1 (Versuch 1)}
+    \label{fig:exp3_q23_run1_att1}
+\end{figure}
+
+\clearpage

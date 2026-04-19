@@ -1,0 +1,101 @@
+\subsection{Experiment 2 - Frage 26 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q26_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 9.71 s \\
+\textbf{Frage Nr.:} & 26 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse zu den auffälligen oder unplausiblen Werten in den Zeitmerkmalen Monat, Stunde und Wochentage, in den kodierten Merkmalen oder in den Koordinatenmerkmalen.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UKATEGORIE,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE,
+    LINREFX,
+    LINREFY,
+    XGCSWGS84,
+    YGCSWGS84
+  FROM accidents
+)
+SELECT *
+FROM base
+WHERE
+  UMONAT NOT BETWEEN 1 AND 12
+  OR USTUNDE NOT BETWEEN 0 AND 23
+  OR UWOCHENTAG NOT BETWEEN 1 AND 7
+  OR UKATEGORIE NOT IN (1, 2, 3)
+  OR UART NOT IN (0, 1, 2, 3, 4, 5, 6, 7, 8, 9)
+  OR UTYP1 NOT IN (1, 2, 3, 4, 5, 6, 7)
+  OR ULICHTVERH NOT IN (0, 1, 2)
+  OR USTRZUSTAND NOT IN (0, 1, 2)
+  OR (ISTRAD NOT IN (0, 1) OR ISTPKW NOT IN (0, 1) OR ISTFUSS NOT IN (0, 1) OR ISTKRAD NOT IN (0, 1) OR ISTGKFZ NOT IN (0, 1) OR ISTSONSTIGE NOT IN (0, 1))
+  OR LINREFX IS NULL OR LINREFY IS NULL
+  OR XGCSWGS84 IS NULL OR YGCSWGS84 IS NULL
+  OR LINREFX = 0 OR LINREFY = 0
+  OR XGCSWGS84 = 0 OR YGCSWGS84 = 0
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+# Da df leer ist, können keine konkreten Auffälligkeiten aus den Daten abgeleitet werden.
+# Kurze Interpretation als Textausgabe:
+
+print(
+    "Das DataFrame ist leer, daher lassen sich keine auffälligen oder unplausiblen Werte "
+    "in den Zeitmerkmalen (Monat, Stunde, Wochentage), den kodierten Merkmalen oder den "
+    "Koordinatenmerkmalen direkt bewerten. Eine Prüfung auf Ausreißer, ungültige Kodierungen "
+    "oder fehlerhafte Koordinaten ist mit den vorliegenden Daten nicht möglich."
+)
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Keine Daten gefunden. Daher lassen sich keine auffälligen oder unplausiblen Werte in den Zeitmerkmalen (Monat, Stunde, Wochentage), den kodierten Merkmalen oder den Koordinatenmerkmalen bewerten.
+
+\clearpage

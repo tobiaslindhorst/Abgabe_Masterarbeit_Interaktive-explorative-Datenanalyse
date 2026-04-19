@@ -1,0 +1,86 @@
+\subsection{Experiment 2 - Frage 15 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q15_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.51 s \\
+\textbf{Frage Nr.:} & 15 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte gebe auch die Namen der Bezirke aus.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{In welchen Bezirken ist der Anteil von Unfällen mit Beteiligung sonstiger Verkehrsmittel am höchsten? Gib die fünf Bezirke mit den höchsten Anteilen aus und nenne auch die Namen der Bezirke.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH district_map AS (
+  SELECT 1 AS BEZ, 'Mitte' AS bezirk_name UNION ALL
+  SELECT 2, 'Friedrichshain-Kreuzberg' UNION ALL
+  SELECT 3, 'Pankow' UNION ALL
+  SELECT 4, 'Charlottenburg-Wilmersdorf' UNION ALL
+  SELECT 5, 'Spandau' UNION ALL
+  SELECT 6, 'Steglitz-Zehlendorf' UNION ALL
+  SELECT 7, 'Tempelhof-Schöneberg' UNION ALL
+  SELECT 8, 'Neukölln' UNION ALL
+  SELECT 9, 'Treptow-Köpenick' UNION ALL
+  SELECT 10, 'Marzahn-Hellersdorf' UNION ALL
+  SELECT 11, 'Lichtenberg' UNION ALL
+  SELECT 12, 'Reinickendorf'
+), district_stats AS (
+  SELECT
+    a.BEZ,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN a.ISTSONSTIGE = 1 THEN 1 ELSE 0 END) AS accidents_with_other
+  FROM accidents a
+  GROUP BY a.BEZ
+)
+SELECT
+  d.BEZ,
+  dm.bezirk_name AS bezirk_name,
+  d.accidents_with_other,
+  d.total_accidents,
+  ROUND(1.0 * d.accidents_with_other / NULLIF(d.total_accidents, 0), 4) AS share_other
+FROM district_stats d
+LEFT JOIN district_map dm
+  ON dm.BEZ = d.BEZ
+ORDER BY share_other DESC, d.accidents_with_other DESC, d.total_accidents DESC
+LIMIT 5;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die fünf Bezirke mit dem höchsten Anteil an Unfällen mit Beteiligung sonstiger Verkehrsmittel sind:
+
+1. Spandau – 17,14 \%
+2. Tempelhof-Schöneberg – 16,79 \%
+3. Marzahn-Hellersdorf – 16,32 \%
+4. Mitte – 16,25 \%
+5. Neukölln – 14,93 \%
+
+\clearpage

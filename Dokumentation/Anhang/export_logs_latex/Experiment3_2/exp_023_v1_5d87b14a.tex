@@ -1,0 +1,337 @@
+\subsection{Experiment 3 - Frage 23 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q23_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 32.22 s \\
+\textbf{Frage Nr.:} & 23 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. } \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. }
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: False \\
+        9 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        10 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        11 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        12 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Fehlgeschlagene Validierungen (Self-Correction)}
+\textbf{Fehlgeschlagener Python-Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.stats import chi2_contingency, kruskal, spearmanr
+
+# Zielvariable
+outcome = 'UKATEGORIE'
+
+# Hilfsfunktion: Cramér's V für kategoriale Merkmale
+def cramers_v(x, y):
+    ct = pd.crosstab(x, y)
+    if ct.shape[0] < 2 or ct.shape[1] < 2:
+        return np.nan
+    chi2 = chi2_contingency(ct)[0]
+    n = ct.to_numpy().sum()
+    r, k = ct.shape
+    return np.sqrt((chi2 / n) / max(1, min(k - 1, r - 1)))
+
+# 1) Zusammenhang für kategoriale/ordinale Merkmale mit UKATEGORIE
+categorical_cols = [
+    'UJAHR', 'UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1',
+    'ULICHTVERH', 'USTRZUSTAND', 'BEZ', 'LOR_AB_2021',
+    'ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE'
+]
+
+results = []
+for col in categorical_cols:
+    s = df[col]
+    # Für numerische/ordinale Variablen: Spearman als monotone Assoziation
+    try:
+        rho, p = spearmanr(df[outcome], s, nan_policy='omit')
+    except Exception:
+        rho, p = np.nan, np.nan
+    results.append({
+        'Merkmal': col,
+        'Metrik': 'Spearman rho',
+        'Wert': rho,
+        'p_wert': p,
+        'abs_wert': abs(rho) if pd.notna(rho) else np.nan
+    })
+
+# Zusätzlich Cramér's V für echte kategoriale Merkmale mit wenigen Ausprägungen
+for col in ['UART', 'UTYP1', 'ULICHTVERH', 'USTRZUSTAND', 'BEZ', 'ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE']:
+    try:
+        v = cramers_v(df[outcome], df[col])
+    except Exception:
+        v = np.nan
+    results.append({
+        'Merkmal': col,
+        'Metrik': "Cramér's V",
+        'Wert': v,
+        'p_wert': np.nan,
+        'abs_wert': v
+    })
+
+res = pd.DataFrame(results).dropna(subset=['abs_wert'])
+res_sorted = res.sort_values('abs_wert', ascending=False)
+
+print('Top-Zusammenhänge mit UKATEGORIE (deskriptiv):')
+print(res_sorted.head(12).to_string(index=False))
+
+# 2) Deskriptive Verteilung der Unfallschwere nach den stärksten Merkmalen
+# Wir wählen die Top 4 Merkmale nach absoluter Assoziation (ohne doppelte Metrik-Dominanz)
+# Priorität: Spearman für ordinale/numerische Merkmale, Cramér's V für kategoriale Merkmale
+priority = []
+seen = set()
+for _, row in res_sorted.iterrows():
+    m = row['Merkmal']
+    metric = row['Metrik']
+    if m not in seen:
+        priority.append((m, metric))
+        seen.add(m)
+    if len(priority) >= 4:
+        break
+
+fig, axes = plt.subplots(len(priority), 1, figsize=(10, 4 * len(priority)), constrained_layout=True)
+if len(priority) == 1:
+    axes = [axes]
+
+for ax, (col, metric) in zip(axes, priority):
+    if df[col].nunique() <= 12:
+        ct = pd.crosstab(df[col], df[outcome], normalize='index')
+        ct = ct.sort_index()
+        ct.plot(kind='bar', stacked=True, ax=ax, colormap='viridis')
+        ax.set_ylabel('Anteil')
+        ax.set_title(f'UKATEGORIE nach {col} ({metric})')
+        ax.legend(title='UKATEGORIE', bbox_to_anchor=(1.02, 1), loc='upper left')
+    else:
+        # Für viele Ausprägungen: Boxplot der Unfallschwere über Kategorien
+        sns.boxplot(data=df, x=col, y=outcome, ax=ax)
+        ax.set_title(f'UKATEGORIE nach {col} ({metric})')
+        ax.set_ylabel('UKATEGORIE')
+        ax.tick_params(axis='x', rotation=45)
+
+print(save_plot())
+\end{lstlisting}
+\textbf{Feedback:} \textit{Der Code ist nicht vollständig ausführbar, weil `save\_plot()` nirgendwo definiert oder importiert wird. Am Ende wird zwar korrekt `print(save\_plot())` verwendet, aber ohne vorhandene Definition führt das zu einem `NameError`. Bitte entweder eine passende `save\_plot()`-Funktion bereitstellen oder den Plot-Export anders lösen. Zusätzlich ist `LOR\_AB\_2021` als float-Spalte in `categorical\_cols` und in Cramér's V enthalten; das ist zwar syntaktisch erlaubt, aber fachlich fragwürdig, weil die IDs sehr viele Ausprägungen haben und die Kennzahl dadurch wenig sinnvoll sein kann.}
+\vspace{1em}
+
+
+\subsubsection*{3. Finale Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UKATEGORIE,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    BEZ,
+    LOR_AB_2021,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE
+  FROM accidents
+  WHERE UKATEGORIE IN (1, 2, 3)
+)
+SELECT
+  UKATEGORIE,
+  UJAHR,
+  UMONAT,
+  USTUNDE,
+  UWOCHENTAG,
+  UART,
+  UTYP1,
+  ULICHTVERH,
+  USTRZUSTAND,
+  BEZ,
+  LOR_AB_2021,
+  ISTRAD,
+  ISTPKW,
+  ISTFUSS,
+  ISTKRAD,
+  ISTGKFZ,
+  ISTSONSTIGE
+FROM base
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.stats import chi2_contingency
+
+# -------------------------------------------------
+# Hilfsfunktion: Plot speichern und Base64-String ausgeben
+# -------------------------------------------------
+def save_plot():
+    import io
+    import base64
+    buf = io.BytesIO()
+    plt.tight_layout()
+    plt.savefig(buf, format='png', bbox_inches='tight', dpi=150)
+    plt.close()
+    buf.seek(0)
+    return base64.b64encode(buf.read()).decode('utf-8')
+
+# -------------------------------------------------
+# Zielvariable / Unfallschwere
+# -------------------------------------------------
+# Annahme: UKATEGORIE kodiert die Unfallschwere (ordinal: 1, 2, 3)
+# Deskriptiv untersuchen wir Zusammenhänge über:
+# 1) Spearman-Korrelation für ordinale/numerische Merkmale
+# 2) Cramér's V für kategoriale Merkmale
+
+# Spalten definieren
+ordinal_numeric_cols = [
+    'UJAHR', 'UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1',
+    'ULICHTVERH', 'USTRZUSTAND', 'BEZ'
+]
+
+binary_cols = ['ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE']
+
+# LOR_AB_2021 ist eine ID/Geometrie-Kennung mit sehr vielen Ausprägungen.
+# Fachlich für Cramér's V wenig sinnvoll -> bewusst ausgeschlossen.
+# Falls gewünscht, kann sie separat betrachtet werden, aber nicht in der Hauptanalyse.
+
+# -------------------------------------------------
+# 1) Spearman-Korrelationen mit UKATEGORIE
+# -------------------------------------------------
+correlations = []
+for col in ordinal_numeric_cols + binary_cols:
+    if col in df.columns:
+        corr = df['UKATEGORIE'].corr(df[col], method='spearman')
+        correlations.append({'Merkmal': col, 'Spearman_rho': corr, 'Abs_Rho': abs(corr)})
+
+corr_df = pd.DataFrame(correlations).sort_values('Abs_Rho', ascending=False)
+
+# -------------------------------------------------
+# 2) Cramér's V für kategoriale Merkmale
+# -------------------------------------------------
+def cramers_v(x, y):
+    confusion_matrix = pd.crosstab(x, y)
+    if confusion_matrix.size == 0:
+        return np.nan
+    chi2 = chi2_contingency(confusion_matrix)[0]
+    n = confusion_matrix.sum().sum()
+    if n == 0:
+        return np.nan
+    r, k = confusion_matrix.shape
+    phi2 = chi2 / n
+    # Bias-Korrektur
+    phi2corr = max(0, phi2 - ((k - 1) * (r - 1)) / (n - 1)) if n > 1 else 0
+    rcorr = r - ((r - 1) ** 2) / (n - 1) if n > 1 else r
+    kcorr = k - ((k - 1) ** 2) / (n - 1) if n > 1 else k
+    denom = min((kcorr - 1), (rcorr - 1))
+    if denom <= 0:
+        return np.nan
+    return np.sqrt(phi2corr / denom)
+
+categorical_cols = ['UART', 'UTYP1', 'ULICHTVERH', 'USTRZUSTAND', 'BEZ']
+cramers = []
+for col in categorical_cols:
+    if col in df.columns:
+        v = cramers_v(df['UKATEGORIE'], df[col])
+        cramers.append({'Merkmal': col, 'Cramers_V': v, 'Abs_V': abs(v) if pd.notna(v) else np.nan})
+
+cramers_df = pd.DataFrame(cramers).sort_values('Abs_V', ascending=False)
+
+# -------------------------------------------------
+# 3) Einfache deskriptive Tabellen: Verteilung der Unfallschwere je Merkmal
+# -------------------------------------------------
+# Für die stärksten Merkmale aus den Korrelationen erzeugen wir Kreuztabellen.
+top_corr_features = corr_df['Merkmal'].head(5).tolist()
+
+summary_tables = []
+for col in top_corr_features:
+    if col in df.columns:
+        tab = pd.crosstab(df[col], df['UKATEGORIE'], normalize='index')
+        tab.columns = [f'UKATEGORIE_{c}' for c in tab.columns]
+        tab = tab.reset_index().rename(columns={col: 'Kategorie'})
+        tab.insert(0, 'Merkmal', col)
+        summary_tables.append(tab)
+
+summary_df = pd.concat(summary_tables, ignore_index=True) if summary_tables else pd.DataFrame()
+
+# -------------------------------------------------
+# Ausgabe der wichtigsten Ergebnisse
+# -------------------------------------------------
+print('Top-Zusammenhänge mit UKATEGORIE (Spearman, absolut sortiert):')
+print(corr_df.head(10).to_string(index=False))
+print('\nTop-Zusammenhänge mit UKATEGORIE (Cramér\'s V, absolut sortiert):')
+print(cramers_df.head(10).to_string(index=False))
+
+if not summary_df.empty:
+    print('\nBeispielhafte Verteilungen der Unfallschwere für die stärksten Merkmale:')
+    print(summary_df.head(20).to_string(index=False))
+
+# -------------------------------------------------
+# 4) Visualisierung: Top 10 absolute Spearman-Korrelationen
+# -------------------------------------------------
+plot_df = corr_df.head(10).sort_values('Abs_Rho', ascending=True)
+plt.figure(figsize=(10, 6))
+sns.barplot(data=plot_df, x='Abs_Rho', y='Merkmal', palette='viridis')
+plt.title('Stärkste Zusammenhänge mit der Unfallschwere (UKATEGORIE)\nSpearman-Korrelation | absolut')
+plt.xlabel('Absolute Spearman-Korrelation')
+plt.ylabel('Merkmal')
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Deskriptiv zeigen sich nur schwache bis höchstens geringe Zusammenhänge zwischen den Merkmalen und der Unfallschwere (UKATEGORIE).
+
+Am stärksten hängen zusammen:
+- ISTPKW: Spearman ρ = 0,120
+- UTYP1: Spearman ρ = 0,112
+- ISTFUSS: Spearman ρ = -0,108
+- UART: Spearman ρ = -0,083
+- ISTKRAD: Spearman ρ = -0,077
+
+Bei den kategorialen Zusammenhängen sind die stärksten Werte:
+- UART: Cramér's V = 0,139
+- UTYP1: Cramér's V = 0,127
+
+Inhaltlich heißt das: Die Unfallschwere ist am ehesten mit der Unfallart und dem Unfalltyp verbunden; auch die Beteiligung von Pkw oder Fußgängern zeigt Unterschiede in der Schwereverteilung. Die übrigen Merkmale wie Lichtverhältnisse, Bezirk, Monat oder Stunde weisen nur sehr geringe Zusammenhänge auf.
+
+\clearpage

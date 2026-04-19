@@ -1,0 +1,15 @@
+tagesgruppe,UTYP1,anzahl_unfaelle,unfalltyp,anteil_innerhalb_tagesgruppe_prozent
+Werktag,1,1345,Fahrunfall,7.159586926434579
+Werktag,2,4747,Abbiegeunfall,25.268817204301076
+Werktag,3,3954,Einbiegen/Kreuzen-Unfall,21.047588629830724
+Werktag,4,1286,Überschreiten-Unfall,6.84552326200362
+Werktag,5,1523,Unfall durch ruhenden Verkehr,8.107101032683914
+Werktag,6,4117,Unfall im Längsverkehr,21.915256041733205
+Werktag,7,1814,Sonstiger Unfall,9.656126903012883
+Wochenende,1,550,Fahrunfall,12.81752505243533
+Wochenende,2,926,Abbiegeunfall,21.58005127010021
+Wochenende,3,816,Einbiegen/Kreuzen-Unfall,19.016546259613143
+Wochenende,4,249,Überschreiten-Unfall,5.80284316010254
+Wochenende,5,422,Unfall durch ruhenden Verkehr,9.834537403868563
+Wochenende,6,900,Unfall im Längsverkehr,20.974131903985086
+Wochenende,7,428,Sonstiger Unfall,9.97436494989513

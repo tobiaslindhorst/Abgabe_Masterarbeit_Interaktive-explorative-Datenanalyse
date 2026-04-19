@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Berlin Accident Analyst</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script> 
+    <script>tailwind.config = { darkMode: 'class', }</script>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 h-screen flex justify-center items-center transition-colors duration-200 font-sans">
+
+<div id="app" class="w-full max-w-6xl h-[90vh] bg-white dark:bg-gray-800 rounded-lg shadow-2xl flex flex-col transition-colors duration-200 relative overflow-hidden">
+    
+    <div class="p-4 border-b dark:border-gray-700 bg-red-600 dark:bg-red-800 text-white rounded-t-lg flex flex-wrap justify-between items-center shadow-md z-10 gap-4">
+        
+        <div class="flex items-center gap-4 mr-auto">
+            <h1 class="text-xl font-bold whitespace-nowrap">Berlin Accident Analyst</h1>
+            <button @click="clearChat" class="bg-gray-800 hover:bg-gray-700 text-white border border-gray-600 rounded px-3 py-1 text-sm transition-colors shadow-sm whitespace-nowrap" title="Chatverlauf leeren und neuen Kontext starten">
+                Reset Chat
+            </button>
+        </div>
+        
+        <div class="flex gap-4 items-center flex-wrap justify-end">
+            
+            <div class="flex items-center gap-3 bg-white/10 px-3 py-1 rounded border border-white/20">
+                <label class="flex items-center gap-1 text-sm cursor-pointer">
+                    <span class="opacity-80">Phase:</span>
+                    <select v-model="experimentPhase" class="text-black bg-white border-none rounded px-1 outline-none text-sm focus:ring-2 focus:ring-red-400">
+                        <option :value="1">1</option>
+                        <option :value="2">2</option>
+                        <option :value="3">3</option>
+                    </select>
+                </label>
+                <label class="flex items-center gap-1 text-sm cursor-pointer">
+                    <span class="opacity-80">Frage:</span>
+                    <input type="number" min="1" max="35" v-model="questionId" class="w-12 text-black bg-white border-none rounded px-1 text-center outline-none text-sm focus:ring-2 focus:ring-red-400">
+                    <button @click="incrementQuestion" class="bg-white/20 hover:bg-white/30 text-white rounded px-2 py-0.5 text-xs transition-colors font-bold" title="Nächste Frage">+1</button>
+                </label>
+                <label class="flex items-center gap-1 text-sm cursor-pointer">
+                    <span class="opacity-80">Run:</span>
+                    <input type="number" min="1" v-model="runNumber" class="w-12 text-black bg-white border-none rounded px-1 text-center outline-none text-sm focus:ring-2 focus:ring-red-400">
+                </label>
+            </div>
+
+            <label class="flex items-center gap-1 cursor-pointer text-sm" title="Pausiert vor der Ausführung, um das SQL manuell zu prüfen">
+                <input type="checkbox" v-model="requireReview" class="w-4 h-4 rounded text-red-500 focus:ring-red-400 focus:ring-offset-red-800">
+                <span class="whitespace-nowrap">SQL Review</span>
+            </label>
+
+            <label class="flex items-center gap-1 cursor-pointer text-sm" title="Agent probiert Fehler in SQL/Python selbstständig zu beheben">
+                <input type="checkbox" v-model="useCorrection" class="w-4 h-4 rounded text-red-500 focus:ring-red-400 focus:ring-offset-red-800">
+                <span class="whitespace-nowrap">Self-Correction</span>
+            </label>
+
+            <select v-model="provider" class="text-black dark:text-white bg-white dark:bg-gray-700 border-none rounded px-2 py-1 outline-none text-sm focus:ring-2 focus:ring-red-400">
+                <option value="openai">ChatGPT (GPT-5.4 mini)</option>
+                <option value="gemini">Google Gemini</option>
+            </select>
+
+            <button @click="toggleTheme" class="bg-white/20 hover:bg-white/30 rounded p-1 px-2 text-sm transition-colors">
+                <span v-if="isDark">☀️</span><span v-else>🌙</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-gray-900/50" ref="chatContainer">
+        <div v-if="history.length === 0" class="text-center mt-10">
+            <h2 class="text-2xl font-bold text-gray-700 dark:text-gray-200">Berliner Unfallstatistik 2020-2021</h2>
+            <p class="text-gray-600 dark:text-gray-400 mt-2 text-sm">Stelle deine Frage.</p>
+        </div>
+
+        <div v-for="(msg, index) in history" :key="index" :class="{'text-right': msg.role === 'user', 'text-left': msg.role === 'bot'}">
+            <div :class="['inline-block p-3 rounded-lg max-w-[90%] text-left shadow-sm', msg.role === 'user' ? 'bg-blue-100 text-blue-900 dark:bg-blue-900 dark:text-blue-100' : 'bg-white text-gray-900 dark:bg-gray-700 dark:text-gray-100 border border-gray-200 dark:border-gray-600']">
+                <p class="font-bold mb-1 opacity-60 text-[10px] uppercase tracking-wide">{{ msg.role === 'user' ? 'Du' : `Analyst (${msg.provider || provider})` }}</p>
+                <div v-html="formatText(msg.text)" class="leading-relaxed text-sm md:text-base"></div>
+
+                <div v-if="msg.steps && msg.steps.image" class="mt-3 mb-1">
+                    <div class="bg-white p-2 rounded border border-gray-300 dark:border-gray-600 inline-block">
+                        <img :src="'data:image/png;base64,' + msg.steps.image" class="max-w-full h-auto rounded" />
+                    </div>
+                </div>
+
+                <div v-if="msg.steps" class="mt-3 border-t border-gray-200 dark:border-gray-600 pt-2">
+                    <details class="group">
+                        <summary class="cursor-pointer text-xs font-medium text-gray-500 hover:text-red-600 select-none flex items-center gap-1">
+                            <span class="group-open:rotate-90 transition-transform">▶</span> Technische Details & Daten
+                        </summary>
+                        <div class="mt-2 text-xs space-y-3 pl-2 border-l-2 border-gray-300 ml-1">
+                            <div v-if="msg.steps.sql">
+                                <strong class="text-gray-700 dark:text-gray-300">SQL Query:</strong>
+                                <div class="code-block text-green-700">{{ msg.steps.sql }}</div>
+                            </div>
+                            <div v-if="msg.steps.sql_result">
+                                <strong class="text-gray-700 dark:text-gray-300">Datenbank Ergebnis:</strong>
+                                <div class="code-block max-h-40 overflow-y-auto">{{ formatJson(msg.steps.sql_result) }}</div>
+                            </div>
+                            <div v-if="msg.steps.code">
+                                <strong class="text-gray-700 dark:text-gray-300">Python Logik:</strong>
+                                <div class="code-block text-blue-700">{{ msg.steps.code }}</div>
+                            </div>
+                            <div v-if="msg.steps.analysis">
+                                <strong class="text-gray-700 dark:text-gray-300">Interner Output:</strong>
+                                <div class="code-block text-gray-600">{{ formatJson(msg.steps.analysis) }}</div>
+                            </div>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </div>
+        
+        <div v-if="loading && !showApprovalModal" class="flex justify-center items-center py-4 space-x-2 text-gray-500">
+            <span class="text-sm animate-pulse">Analysiere Daten...</span>
+            <div class="w-1.5 h-1.5 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0s"></div>
+            <div class="w-1.5 h-1.5 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+            <div class="w-1.5 h-1.5 bg-gray-500 rounded-full animate-bounce" style="animation-delay: 0.4s"></div>
+        </div>
+    </div>
+
+    <div class="p-4 border-t dark:border-gray-700 bg-gray-50 dark:bg-gray-800 rounded-b-lg flex gap-2 z-10">
+        <input v-model="inputMessage" @keyup.enter="sendMessage" type="text" :disabled="loading || showApprovalModal" class="flex-1 border dark:border-gray-600 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-red-500 bg-white dark:bg-gray-700 text-black dark:text-white shadow-sm disabled:opacity-50" :placeholder="showApprovalModal ? 'Bitte SQL prüfen...' : 'Stelle eine Frage...'">
+        <button @click="sendMessage" :disabled="loading || !inputMessage.trim() || showApprovalModal" class="bg-red-600 hover:bg-red-700 text-white font-medium px-6 py-2 rounded-lg disabled:opacity-50 shadow-sm">Senden</button>
+    </div>
+
+    <transition name="fade">
+        <div v-if="showApprovalModal" class="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+            <div class="bg-white dark:bg-gray-800 w-full max-w-2xl rounded-xl shadow-2xl flex flex-col max-h-[80vh] overflow-hidden">
+                <div class="bg-orange-50 p-4 border-b border-orange-100 flex justify-between items-center">
+                    <div>
+                        <h3 class="text-lg font-bold text-orange-800 flex items-center gap-2">🛡️ Human in the Loop</h3>
+                        <p class="text-xs text-orange-600">SQL-Abfrage vor Ausführung prüfen:</p>
+                    </div>
+                </div>
+                <div class="p-4 overflow-y-auto flex-1 bg-gray-50">
+                    <textarea v-model="generatedSql" class="w-full h-48 bg-gray-800 text-green-400 font-mono text-sm p-4 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 resize-none" spellcheck="false"></textarea>
+                </div>
+                <div class="p-4 bg-white border-t border-gray-200 flex justify-end gap-3">
+                    <button @click="handleApproval('edit')" class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 text-sm font-medium">Korrigierte Query ausführen</button>
+                    <button @click="handleApproval('approve')" class="px-6 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-bold text-sm">Akzeptieren</button>
+                </div>
+            </div>
+        </div>
+    </transition>
+</div>
+
+<script>
+    const { createApp, ref, nextTick, onMounted, watch } = Vue;
+
+    createApp({
+        setup() {
+            const inputMessage = ref("");
+            const history = ref([]);
+            const loading = ref(false);
+            const provider = ref("openai");
+            
+            const useCorrection = ref(false);
+            const requireReview = ref(false); 
+            const experimentPhase = ref(2);
+            const questionId = ref(1);
+            const runNumber = ref(1);
+            
+            const chatContainer = ref(null);
+            const isDark = ref(false);
+            const threadId = ref("");
+
+            const showApprovalModal = ref(false);
+            const generatedSql = ref("");
+            const originalSql = ref("");
+
+            const generateUUID = () => { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { let r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); }); }
+            const formatJson = (obj) => { try { return typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2); } catch(e) { return String(obj); } }
+            const formatText = (text) => { if (!text) return ""; return text.replace(/\*\*(.*?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>'); };
+            const setInput = (text) => { inputMessage.value = text; };
+            const scrollToBottom = async () => { await nextTick(); if (chatContainer.value) chatContainer.value.scrollTop = chatContainer.value.scrollHeight; };
+            const toggleTheme = () => { isDark.value = !isDark.value; updateThemeClass(); };
+            const updateThemeClass = () => {
+                if (isDark.value) { document.documentElement.classList.add('dark'); localStorage.setItem('theme', 'dark'); } 
+                else { document.documentElement.classList.remove('dark'); localStorage.setItem('theme', 'light'); }
+            };
+
+            const incrementQuestion = () => {
+                if (questionId.value < 35) {
+                    questionId.value++;
+                }
+            };
+
+            // Setzt den Chat und die Thread-ID komplett zurück
+            const clearChat = () => {
+                history.value = [];
+                threadId.value = generateUUID();
+            };
+
+            onMounted(() => {
+                const savedTheme = localStorage.getItem('theme');
+                if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) isDark.value = true;
+                updateThemeClass();
+                threadId.value = generateUUID();
+
+                // Einstellungen aus LocalStorage laden
+                if (localStorage.getItem('useCorrection') !== null) useCorrection.value = localStorage.getItem('useCorrection') === 'true';
+                if (localStorage.getItem('requireReview') !== null) requireReview.value = localStorage.getItem('requireReview') === 'true';
+                if (localStorage.getItem('experimentPhase') !== null) experimentPhase.value = parseInt(localStorage.getItem('experimentPhase'));
+                if (localStorage.getItem('questionId') !== null) questionId.value = parseInt(localStorage.getItem('questionId'));
+                if (localStorage.getItem('runNumber') !== null) runNumber.value = parseInt(localStorage.getItem('runNumber'));
+                if (localStorage.getItem('provider') !== null) provider.value = localStorage.getItem('provider');
+            });
+
+            // Beobachter, um Änderungen sofort im Browser zu speichern
+            watch(useCorrection, (val) => localStorage.setItem('useCorrection', val));
+            watch(requireReview, (val) => localStorage.setItem('requireReview', val));
+            watch(experimentPhase, (val) => localStorage.setItem('experimentPhase', val));
+            watch(questionId, (val) => localStorage.setItem('questionId', val));
+            watch(runNumber, (val) => localStorage.setItem('runNumber', val));
+            watch(provider, (val) => localStorage.setItem('provider', val));
+
+            const sendMessage = async () => {
+                if (!inputMessage.value.trim()) return;
+                const userMsg = inputMessage.value;
+                history.value.push({ role: 'user', text: userMsg });
+                inputMessage.value = "";
+                loading.value = true;
+                scrollToBottom();
+
+                try {
+                    // Standard initialer Chat Request
+                    const res = await fetch('http://localhost:8000/chat', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({ 
+                            message: userMsg, provider: provider.value, thread_id: threadId.value,
+                            use_correction: useCorrection.value, require_review: requireReview.value,
+                            experiment_phase: experimentPhase.value, question_id: questionId.value,
+                            run_number: runNumber.value
+                        })
+                    });
+                    if (!res.ok) throw new Error("API Fehler");
+                    handleBackendResponse(await res.json());
+                } catch (e) {
+                    history.value.push({ role: 'bot', text: "Fehler: " + e.message });
+                } finally {
+                    if (!showApprovalModal.value) loading.value = false;
+                    scrollToBottom();
+                }
+            };
+
+            const handleApproval = async (action) => {
+                loading.value = true;
+                showApprovalModal.value = false;
+                try {
+                    const res = await fetch('http://localhost:8000/chat/approve', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ thread_id: threadId.value, action: action, modified_sql: action === 'edit' ? generatedSql.value : undefined })
+                    });
+                    if (!res.ok) throw new Error("Approval Request fehlgeschlagen");
+                    handleBackendResponse(await res.json());
+                } catch (e) {
+                    history.value.push({ role: 'bot', text: "Fehler beim Genehmigen: " + e.message });
+                    loading.value = false;
+                } finally { scrollToBottom(); }
+            };
+
+            const handleBackendResponse = (data) => {
+                if (data.status === 'review_required') {
+                    generatedSql.value = data.generated_sql;
+                    originalSql.value = data.generated_sql;
+                    showApprovalModal.value = true;
+                } else if (data.status === 'completed') {
+                    history.value.push({ 
+                        role: 'bot', text: data.answer, provider: provider.value,
+                        steps: { ...data.steps, was_corrected: data.steps.sql !== originalSql.value && originalSql.value !== "" }
+                    });
+                    
+                    originalSql.value = "";
+                    loading.value = false;
+                }
+            };
+
+            return { 
+                inputMessage, history, sendMessage, loading, provider, chatContainer, formatText, isDark, toggleTheme, setInput, formatJson,
+                showApprovalModal, generatedSql, handleApproval, useCorrection, requireReview, experimentPhase, questionId, runNumber,
+                incrementQuestion, clearChat
+            };
+        }
+    }).mount('#app');
+</script>
+</body>
+</html>

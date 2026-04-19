@@ -1,0 +1,95 @@
+\subsection{Experiment 2 - Frage 27 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q27_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 8.71 s \\
+\textbf{Frage Nr.:} & 27 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse zur Veränderung von Mittelwert und Varianz der monatlichen Unfallzahlen zwischen 2020 und 2021.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH monthly_counts AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    COUNT(*) AS accident_count
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+  GROUP BY UJAHR, UMONAT
+)
+SELECT
+  UJAHR,
+  UMONAT,
+  accident_count
+FROM monthly_counts
+ORDER BY UJAHR, UMONAT;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+
+# Sicherstellen, dass nur vorhandene Spalten genutzt werden
+summary = (
+    df.groupby('UJAHR')['accident_count']
+      .agg(mean='mean', var='var', count='count')
+      .reset_index()
+)
+
+# Werte für 2020 und 2021 extrahieren
+s2020 = summary.loc[summary['UJAHR'] == 2020].iloc[0]
+s2021 = summary.loc[summary['UJAHR'] == 2021].iloc[0]
+
+mean_diff = s2021['mean'] - s2020['mean']
+var_diff = s2021['var'] - s2020['var']
+mean_pct = (mean_diff / s2020['mean']) * 100 if s2020['mean'] != 0 else float('nan')
+var_pct = (var_diff / s2020['var']) * 100 if s2020['var'] != 0 else float('nan')
+
+interpretation = (
+    f"Die monatlichen Unfallzahlen lagen 2021 im Mittel bei {s2021['mean']:.1f} gegenüber {s2020['mean']:.1f} im Jahr 2020 "
+    f"(Veränderung: {mean_diff:+.1f}, {mean_pct:+.1f}%). "
+    f"Damit hat sich das durchschnittliche Unfallniveau zwischen den beiden Jahren {('erhöht' if mean_diff > 0 else 'verringert' if mean_diff < 0 else 'nicht verändert')}. "
+    f"Die Varianz stieg/fiel von {s2020['var']:.1f} auf {s2021['var']:.1f} "
+    f"(Veränderung: {var_diff:+.1f}, {var_pct:+.1f}%), was auf eine {('größere' if var_diff > 0 else 'geringere' if var_diff < 0 else 'ähnliche')} Streuung der monatlichen Unfallzahlen in 2021 hindeutet."
+)
+
+print(interpretation)
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die monatlichen Unfallzahlen lagen 2021 im Mittel bei 938,9 gegenüber 984,2 im Jahr 2020 (Veränderung: -45,2 bzw. -4,6 \%). Damit hat sich das durchschnittliche Unfallniveau zwischen den beiden Jahren verringert. Die Varianz stieg von 71.855,1 auf 91.039,5 (Veränderung: +19.184,5 bzw. +26,7 \%), was auf eine größere Streuung der monatlichen Unfallzahlen in 2021 hindeutet.
+
+\clearpage

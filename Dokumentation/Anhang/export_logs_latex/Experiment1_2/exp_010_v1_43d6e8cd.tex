@@ -1,0 +1,70 @@
+\subsection{Experiment 1 - Frage 10 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp1_q10_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 6.01 s \\
+\textbf{Frage Nr.:} & 10 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Welcher Zusammenhang zeigt sich zwischen Lichtverhältnissen und Unfallschwere? Vergleiche dazu den Anteil schwerer Unfälle je Ausprägung von ULICHTVERH.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Welcher Zusammenhang zeigt sich zwischen Lichtverhältnissen und Unfallschwere? Vergleiche dazu den Anteil schwerer Unfälle je Ausprägung von ULICHTVERH.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH light_stats AS (
+  SELECT
+    ULICHTVERH,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents
+  FROM accidents
+  WHERE ULICHTVERH IN (0, 1, 2)
+  GROUP BY ULICHTVERH
+)
+SELECT
+  ULICHTVERH,
+  total_accidents,
+  severe_accidents,
+  ROUND(1.0 * severe_accidents / NULLIF(total_accidents, 0), 4) AS severe_share
+FROM light_stats
+ORDER BY ULICHTVERH;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Der Anteil schwerer Unfälle steigt mit ungünstigeren Lichtverhältnissen leicht an:
+
+- **ULICHTVERH = 0**: 17.441 Unfälle, davon 2.468 schwer, **14,15 \%** schwer
+- **ULICHTVERH = 1**: 1.359 Unfälle, davon 215 schwer, **15,82 \%** schwer
+- **ULICHTVERH = 2**: 4.277 Unfälle, davon 789 schwer, **18,45 \%** schwer
+
+Damit zeigt sich: Bei der Ausprägung **2** ist der Anteil schwerer Unfälle am höchsten, bei **0** am niedrigsten.
+
+\clearpage

@@ -1,0 +1,69 @@
+\subsection{Experiment 1 - Frage 6 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp1_q6_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 5.62 s \\
+\textbf{Frage Nr.:} & 6 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie unterscheidet sich die Gesamtzahl der Unfälle zwischen 2020 und 2021 absolut und prozentual?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie unterscheidet sich die Gesamtzahl der Unfälle zwischen 2020 und 2021 absolut und prozentual?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH yearly AS (
+  SELECT
+    UJAHR,
+    COUNT(*) AS total_accidents
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+  GROUP BY UJAHR
+)
+SELECT
+  y2020.total_accidents AS accidents_2020,
+  y2021.total_accidents AS accidents_2021,
+  (y2021.total_accidents - y2020.total_accidents) AS absolute_difference,
+  ROUND(
+    CASE
+      WHEN y2020.total_accidents = 0 THEN NULL
+      ELSE ((y2021.total_accidents - y2020.total_accidents) * 100.0 / y2020.total_accidents)
+    END,
+    2
+  ) AS percentage_difference
+FROM (SELECT total_accidents FROM yearly WHERE UJAHR = 2020) AS y2020
+CROSS JOIN (SELECT total_accidents FROM yearly WHERE UJAHR = 2021) AS y2021;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Gesamtzahl der Unfälle ist von 11.810 im Jahr 2020 auf 11.267 im Jahr 2021 gesunken. Das entspricht einer absoluten Differenz von -543 Unfällen und einer prozentualen Veränderung von -4,6 \%.
+
+\clearpage

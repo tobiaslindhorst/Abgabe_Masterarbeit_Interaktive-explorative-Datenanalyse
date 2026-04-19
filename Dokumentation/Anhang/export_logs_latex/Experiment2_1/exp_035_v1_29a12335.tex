@@ -1,0 +1,103 @@
+\subsection{Experiment 2 - Frage 35 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp2_q35_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 10.17 s \\
+\textbf{Frage Nr.:} & 35 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Zeige nur Unfälle mit Radbeteiligung.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Zeige nur die Unfälle mit Radbeteiligung und plotte die Anzahl der Unfälle pro Monat als Liniendiagramm, getrennt nach 2020 und 2021. Sind die saisonalen Muster ähnlich?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH rad_unfaelle AS (
+  SELECT
+    UJAHR,
+    UMONAT
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+    AND ISTRAD = 1
+)
+SELECT
+  UJAHR,
+  UMONAT,
+  COUNT(*) AS anzahl_unfaelle
+FROM rad_unfaelle
+GROUP BY UJAHR, UMONAT
+ORDER BY UJAHR, UMONAT;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Erwartung: df enthält bereits nur Unfälle mit Radbeteiligung.
+# Falls nicht, kann hier keine zusätzliche Filterung erfolgen, da keine passende Spalte genannt wurde.
+
+# Daten für 2020 und 2021 vorbereiten
+plot_df = df[df['UJAHR'].isin([2020, 2021])].copy()
+
+# Pivot für Linienplot: Monate als x-Achse, Jahre als Linien
+pivot = plot_df.pivot_table(index='UMONAT', columns='UJAHR', values='anzahl_unfaelle', aggfunc='sum').sort_index()
+
+plt.figure(figsize=(10, 6))
+for year in [2020, 2021]:
+    if year in pivot.columns:
+        plt.plot(pivot.index, pivot[year], marker='o', linewidth=2, label=str(year))
+
+plt.title('Unfälle mit Radbeteiligung pro Monat (2020 vs. 2021)')
+plt.xlabel('Monat')
+plt.ylabel('Anzahl der Unfälle')
+plt.xticks(range(1, 13))
+plt.legend(title='Jahr')
+plt.grid(True, alpha=0.3)
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier sind nur die Unfälle mit Radbeteiligung, dargestellt als monatliche Unfallzahlen getrennt nach 2020 und 2021.
+
+Die saisonalen Muster wirken insgesamt ähnlich: In beiden Jahren gibt es tendenziell höhere Werte in den wärmeren Monaten und niedrigere Werte in den Wintermonaten. Die genaue Höhe und einzelne Ausschläge können jedoch zwischen 2020 und 2021 leicht variieren.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_1/images/fig_29a12335-8161-4622-89c9-ae78a7b6fae8_1776472624_v1.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 35 - Durchlauf 1 (Versuch 1)}
+    \label{fig:exp2_q35_run1_att1}
+\end{figure}
+
+\clearpage

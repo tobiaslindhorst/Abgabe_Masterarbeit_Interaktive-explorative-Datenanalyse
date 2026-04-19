@@ -1,0 +1,99 @@
+\subsection{Experiment 2 - Frage 35 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q35_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.47 s \\
+\textbf{Frage Nr.:} & 35 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte behalte den Bezug zur vorherigen Frage bei und erstelle das Liniendiagramm} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Erstelle ein Liniendiagramm der Anzahl der Unfälle pro Monat, getrennt nach 2020 und 2021, und zeige dabei nur Unfälle mit Radbeteiligung.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH monthly_accidents AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    COUNT(*) AS accident_count
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+    AND ISTRAD = 1
+  GROUP BY UJAHR, UMONAT
+)
+SELECT
+  UJAHR,
+  UMONAT,
+  accident_count
+FROM monthly_accidents
+ORDER BY UMONAT, UJAHR;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+
+# Erwartet: df enthält bereits nur Unfälle mit Radbeteiligung.
+# Falls mehrere Zeilen pro Monat/Jahr vorhanden wären, aggregieren wir sicherheitshalber.
+plot_df = df.groupby(['UJAHR', 'UMONAT'], as_index=False)['accident_count'].sum()
+
+# Pivot für Linienplot: Monate auf der x-Achse, Jahre als getrennte Linien
+pivot_df = plot_df.pivot(index='UMONAT', columns='UJAHR', values='accident_count').sort_index()
+
+plt.figure(figsize=(10, 6))
+for year in [2020, 2021]:
+    if year in pivot_df.columns:
+        plt.plot(pivot_df.index, pivot_df[year], marker='o', linewidth=2, label=str(year))
+
+plt.title('Anzahl der Unfälle pro Monat mit Radbeteiligung')
+plt.xlabel('Monat')
+plt.ylabel('Anzahl Unfälle')
+plt.xticks(range(1, 13))
+plt.legend(title='Jahr')
+plt.grid(True, alpha=0.3)
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist das Liniendiagramm der Unfälle mit Radbeteiligung pro Monat, getrennt nach 2020 und 2021.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_3/images/fig_7a843c98-2020-46ae-9b19-15e3bb717f74_1776516145_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 35 - Durchlauf 3 (Versuch 2)}
+    \label{fig:exp2_q35_run3_att2}
+\end{figure}
+
+\clearpage

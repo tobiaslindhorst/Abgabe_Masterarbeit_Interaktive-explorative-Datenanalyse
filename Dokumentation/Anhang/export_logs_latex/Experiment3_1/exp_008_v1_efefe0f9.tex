@@ -1,0 +1,104 @@
+\subsection{Experiment 3 - Frage 8 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp3_q8_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 14.23 s \\
+\textbf{Frage Nr.:} & 8 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie unterscheidet sich die Verteilung der Unfalltypen nach UTYP1 zwischen Werktagen und Wochenenden?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie unterscheidet sich die Verteilung der Unfalltypen nach UTYP1 zwischen Werktagen und Wochenenden?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        9 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        10 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    CASE
+      WHEN UWOCHENTAG IN (2, 3, 4, 5, 6) THEN 'Werktag'
+      WHEN UWOCHENTAG IN (1, 7) THEN 'Wochenende'
+    END AS tag_typ,
+    UTYP1
+  FROM accidents
+  WHERE UWOCHENTAG IN (1, 2, 3, 4, 5, 6, 7)
+    AND UTYP1 IS NOT NULL
+)
+SELECT
+  tag_typ,
+  UTYP1,
+  COUNT(*) AS anzahl,
+  ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY tag_typ), 2) AS anteil_prozent
+FROM base
+GROUP BY tag_typ, UTYP1
+ORDER BY tag_typ, UTYP1;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+
+# Sicherstellen, dass nur vorhandene Spalten genutzt werden
+pivot = df.pivot_table(index='UTYP1', columns='tag_typ', values='anteil_prozent', aggfunc='sum')
+
+# Fehlende Werte ggf. als 0 behandeln für die Ausgabe
+pivot = pivot.fillna(0).sort_index()
+
+# Zusätzliche absolute Zahlen zur Einordnung
+abs_pivot = df.pivot_table(index='UTYP1', columns='tag_typ', values='anzahl', aggfunc='sum').fillna(0).sort_index()
+
+# Differenz Wochenende - Werktag in Prozentpunkten
+if 'Werktag' in pivot.columns and 'Wochenende' in pivot.columns:
+    pivot['Differenz_pp_Wochenende_minus_Werktag'] = pivot['Wochenende'] - pivot['Werktag']
+
+print('Verteilung der Unfalltypen nach UTYP1 (Anteil in %):')
+print(pivot.round(2).to_string())
+print('\nAbsolute Anzahl je UTYP1 und Tagtyp:')
+print(abs_pivot.astype(int).to_string())
+
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Verteilung der Unfalltypen nach UTYP1 unterscheidet sich zwischen Werktagen und Wochenenden nur moderat, aber mit einigen klaren Verschiebungen:
+
+- **UTYP1 = 1** ist am Wochenende deutlich häufiger: **12,82 \%** statt **7,16 \%** an Werktagen (**+5,66 Prozentpunkte**).
+- **UTYP1 = 2** kommt an Werktagen häufiger vor: **25,27 \%** vs. **21,58 \%** am Wochenende (**-3,69 Prozentpunkte**).
+- **UTYP1 = 3** ist ebenfalls an Werktagen etwas häufiger: **21,05 \%** vs. **19,02 \%** (**-2,03 Prozentpunkte**).
+- **UTYP1 = 4** ist an Werktagen leicht häufiger: **6,85 \%** vs. **5,80 \%** (**-1,05 Prozentpunkte**).
+- **UTYP1 = 5** ist am Wochenende etwas häufiger: **9,83 \%** vs. **8,11 \%** (**+1,72 Prozentpunkte**).
+- **UTYP1 = 6** ist an Werktagen leicht häufiger: **21,92 \%** vs. **20,97 \%** (**-0,95 Prozentpunkte**).
+- **UTYP1 = 7** ist nahezu gleich verteilt: **9,66 \%** vs. **9,97 \%** (**+0,31 Prozentpunkte**).
+
+**Kurzfazit:** Am Wochenende verschiebt sich die Verteilung vor allem zugunsten von **UTYP1 = 1** und leicht **UTYP1 = 5**, während **UTYP1 = 2** und **UTYP1 = 3** an Werktagen stärker vertreten sind.
+
+\clearpage

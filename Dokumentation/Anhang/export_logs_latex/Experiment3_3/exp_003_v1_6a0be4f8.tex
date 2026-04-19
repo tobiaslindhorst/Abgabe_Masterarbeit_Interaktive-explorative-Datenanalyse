@@ -1,0 +1,70 @@
+\subsection{Experiment 3 - Frage 3 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp3_q3_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 6.19 s \\
+\textbf{Frage Nr.:} & 3 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{In welchem Monat ist die Unfallzahl über beide Jahre hinweg am höchsten, in welchem Monat am niedrigsten, und wie groß ist der Unterschied zwischen beiden Monaten?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{In welchem Monat ist die Unfallzahl über beide Jahre hinweg am höchsten, in welchem Monat am niedrigsten, und wie groß ist der Unterschied zwischen beiden Monaten?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH monthly_counts AS (
+  SELECT
+    UMONAT,
+    COUNT(*) AS accident_count
+  FROM accidents
+  GROUP BY UMONAT
+),
+ranked AS (
+  SELECT
+    UMONAT,
+    accident_count,
+    RANK() OVER (ORDER BY accident_count DESC) AS r_max,
+    RANK() OVER (ORDER BY accident_count ASC) AS r_min
+  FROM monthly_counts
+)
+SELECT
+  (SELECT UMONAT FROM ranked WHERE r_max = 1 ORDER BY UMONAT LIMIT 1) AS month_highest,
+  (SELECT accident_count FROM ranked WHERE r_max = 1 ORDER BY UMONAT LIMIT 1) AS highest_count,
+  (SELECT UMONAT FROM ranked WHERE r_min = 1 ORDER BY UMONAT LIMIT 1) AS month_lowest,
+  (SELECT accident_count FROM ranked WHERE r_min = 1 ORDER BY UMONAT LIMIT 1) AS lowest_count,
+  (SELECT MAX(accident_count) - MIN(accident_count) FROM monthly_counts) AS difference;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Über beide Jahre hinweg ist die Unfallzahl im August am höchsten (2.681 Unfälle) und im Februar am niedrigsten (1.229 Unfälle). Der Unterschied zwischen beiden Monaten beträgt 1.452 Unfälle.
+
+\clearpage

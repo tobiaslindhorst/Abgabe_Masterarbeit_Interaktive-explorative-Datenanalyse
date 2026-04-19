@@ -1,0 +1,67 @@
+\subsection{Experiment 2 - Frage 22 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q22_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 6.21 s \\
+\textbf{Frage Nr.:} & 22 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse zu der Frage, ob es Bezirke gibt, in denen mehr als 90 \% der Unfälle Pkw-Unfälle ohne Beteiligung von Radfahrern oder Fußgängern sind.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH district_stats AS (
+  SELECT
+    BEZ,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN ISTPKW = 1 AND ISTRAD = 0 AND ISTFUSS = 0 THEN 1 ELSE 0 END) AS pkw_only_accidents
+  FROM accidents
+  GROUP BY BEZ
+)
+SELECT
+  BEZ,
+  total_accidents,
+  pkw_only_accidents,
+  ROUND(100.0 * pkw_only_accidents / NULLIF(total_accidents, 0), 2) AS pkw_only_share_pct,
+  CASE
+    WHEN 100.0 * pkw_only_accidents / NULLIF(total_accidents, 0) > 90 THEN 'Ja'
+    ELSE 'Nein'
+  END AS over_90_pct
+FROM district_stats
+ORDER BY pkw_only_share_pct DESC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Nein – in keinem Bezirk liegt der Anteil der Pkw-Unfälle ohne Beteiligung von Radfahrern oder Fußgängern über 90 \%. Der höchste Wert liegt in Bezirk 5 mit 58,67 \% (849 von 1.447 Unfällen). Insgesamt zeigen die Ergebnisse, dass Pkw-Unfälle zwar in einigen Bezirken einen größeren Anteil ausmachen, aber nirgendwo die 90 \%-Marke erreichen.
+
+\clearpage

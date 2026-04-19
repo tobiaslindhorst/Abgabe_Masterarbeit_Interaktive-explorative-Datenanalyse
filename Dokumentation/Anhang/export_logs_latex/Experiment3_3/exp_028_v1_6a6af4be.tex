@@ -1,0 +1,296 @@
+\subsection{Experiment 3 - Frage 28 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp3_q28_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 24.77 s \\
+\textbf{Frage Nr.:} & 28 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Erstelle eine Korrelationsmatrix für die binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln. Welche auffälligen positiven oder negativen Zusammenhänge zeigen sich?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Erstelle eine Korrelationsmatrix für die binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln. Welche auffälligen positiven oder negativen Zusammenhänge zeigen sich?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: False \\
+        9 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        10 & \texttt{agent\_python\_validation} & Py Valid: False \\
+        11 & \texttt{agent\_python\_generation} & Py Retry: 3 \\
+        12 & \texttt{agent\_python\_validation} & Py Valid: False \\
+        13 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Fehlgeschlagene Validierungen (Self-Correction)}
+\textbf{Fehlgeschlagener Python-Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# Relevante binäre Beteiligungsmerkmale
+cols = ['rad', 'pkw', 'fuss', 'krad', 'gkfz', 'sonstige']
+
+# Korrelationsmatrix berechnen
+corr = df[cols].corr(method='pearson')
+
+# Ausgabe der Matrix als Text
+print('Korrelationsmatrix:')
+print(corr.round(3).to_string())
+
+# Auffällige Zusammenhänge identifizieren (ohne Diagonale)
+upper = corr.where(~pd.np.tril(pd.np.ones(corr.shape)).astype(bool)) if hasattr(pd, 'np') else corr.where(~pd.DataFrame([[i>=j for j in range(corr.shape[1])] for i in range(corr.shape[0])]).astype(bool))
+
+# Robustere Variante ohne pd.np-Abhängigkeit
+mask = pd.DataFrame(False, index=corr.index, columns=corr.columns)
+for i in range(len(corr.index)):
+    for j in range(len(corr.columns)):
+        if j <= i:
+            mask.iloc[i, j] = True
+upper = corr.mask(mask)
+
+# Top positive und negative Korrelationen
+pairs = []
+for i in range(len(cols)):
+    for j in range(i + 1, len(cols)):
+        pairs.append((cols[i], cols[j], corr.iloc[i, j]))
+
+pairs_sorted_pos = sorted(pairs, key=lambda x: x[2], reverse=True)
+pairs_sorted_neg = sorted(pairs, key=lambda x: x[2])
+
+print('\nAuffällige positive Zusammenhänge:')
+for a, b, v in pairs_sorted_pos[:5]:
+    print(f'- {a} vs. {b}: {v:.3f}')
+
+print('\nAuffällige negative Zusammenhänge:')
+for a, b, v in pairs_sorted_neg[:5]:
+    print(f'- {a} vs. {b}: {v:.3f}')
+
+# Heatmap erstellen
+plt.figure(figsize=(8, 6))
+sns.heatmap(corr, annot=True, cmap='coolwarm', vmin=-1, vmax=1, square=True, linewidths=0.5)
+plt.title('Korrelationsmatrix der binären Beteiligungsmerkmale')
+plt.xticks(rotation=45, ha='right')
+plt.yticks(rotation=0)
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\textbf{Feedback:} \textit{Der Code ist nicht sicher ausführbar, weil `save\_plot()` nicht definiert ist. Am Ende wird `print(save\_plot())` aufgerufen, was zu einem NameError führt. Zusätzlich ist der Ausdruck mit `pd.np` veraltet bzw. potenziell problematisch; die robuste Masken-Variante darunter reicht aus und der `pd.np`-Teil sollte entfernt werden, um Kompatibilitätsprobleme zu vermeiden.}
+\vspace{1em}
+
+\textbf{Fehlgeschlagener Python-Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Sicherstellen, dass nur die vorhandenen binären Beteiligungsmerkmale verwendet werden
+cols = ['rad', 'pkw', 'fuss', 'krad', 'gkfz', 'sonstige']
+correlation_matrix = df[cols].corr()
+
+# Korrelationsmatrix als Text ausgeben
+print('Korrelationsmatrix:')
+print(correlation_matrix.round(3).to_string())
+
+# Auffällige positive/negative Zusammenhänge identifizieren (ohne Diagonale)
+mask = ~pd.DataFrame(True, index=correlation_matrix.index, columns=correlation_matrix.columns)
+np_mask = correlation_matrix.copy()
+for i in range(len(cols)):
+    np_mask.iloc[i, i] = False
+
+pairs = []
+for i in range(len(cols)):
+    for j in range(i + 1, len(cols)):
+        pairs.append((cols[i], cols[j], correlation_matrix.iloc[i, j]))
+
+pairs_sorted = sorted(pairs, key=lambda x: x[2])
+
+print('\nStärkste negative Zusammenhänge:')
+for a, b, val in pairs_sorted[:5]:
+    print(f'{a} vs. {b}: {val:.3f}')
+
+print('\nStärkste positive Zusammenhänge:')
+for a, b, val in pairs_sorted[-5:][::-1]:
+    print(f'{a} vs. {b}: {val:.3f}')
+
+# Heatmap der Korrelationsmatrix
+plt.figure(figsize=(8, 6))
+sns.heatmap(correlation_matrix, annot=True, fmt='.2f', cmap='coolwarm', vmin=-1, vmax=1, square=True)
+plt.title('Korrelationsmatrix der binären Beteiligungsmerkmale')
+plt.xticks(rotation=45, ha='right')
+plt.yticks(rotation=0)
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\textbf{Feedback:} \textit{Der Code verwendet `np\_mask`, aber `numpy` wurde nicht importiert und die Variable wird zudem nicht sinnvoll genutzt. Außerdem ist `mask` ungenutzt. Der Plot-Teil ist grundsätzlich ok, aber `print(save\_plot())` setzt voraus, dass `save\_plot()` in der Umgebung definiert ist; falls nicht, führt das zu einem Fehler. Wenn `save\_plot()` verfügbar ist, sollte der Code ansonsten lauffähig sein. Entfernen Sie die unnötigen Masken-Variablen oder importieren Sie `numpy`, und stellen Sie sicher, dass `save\_plot()` existiert.}
+\vspace{1em}
+
+\textbf{Fehlgeschlagener Python-Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# Nur vorhandene binäre Beteiligungsmerkmale verwenden
+cols = ['rad', 'pkw', 'fuss', 'krad', 'gkfz', 'sonstige']
+correlation_matrix = df[cols].corr()
+
+# Korrelationsmatrix ausgeben
+print(correlation_matrix.round(3))
+
+# Heatmap erstellen
+plt.figure(figsize=(8, 6))
+sns.heatmap(
+    correlation_matrix,
+    annot=True,
+    fmt='.2f',
+    cmap='coolwarm',
+    vmin=-1,
+    vmax=1,
+    square=True,
+    linewidths=0.5
+)
+plt.title('Korrelationsmatrix der binären Beteiligungsmerkmale')
+plt.tight_layout()
+
+# Plot speichern/ausgeben, falls save_plot() in der Umgebung verfügbar ist
+try:
+    print(save_plot())
+except NameError:
+    pass
+
+# Auffällige Zusammenhänge als Text ausgeben
+# (ohne etwas zu erfinden: nur auf Basis der berechneten Korrelationen)
+upper = correlation_matrix.where(~pd.np.tril(pd.np.ones(correlation_matrix.shape)).astype(bool)) if hasattr(pd, 'np') else correlation_matrix.where(~pd.DataFrame([[i >= j for j in range(correlation_matrix.shape[1])] for i in range(correlation_matrix.shape[0])]).values)
+
+# Robustere Variante ohne pd.np-Abhängigkeit
+import numpy as np
+upper = correlation_matrix.where(np.triu(np.ones(correlation_matrix.shape), k=1).astype(bool))
+
+pairs = []
+for i in upper.index:
+    for j in upper.columns:
+        val = upper.loc[i, j]
+        if pd.notna(val):
+            pairs.append((i, j, val))
+
+pairs_sorted = sorted(pairs, key=lambda x: abs(x[2]), reverse=True)
+print('\nAuffällige Zusammenhänge (nach Betrag der Korrelation sortiert):')
+for a, b, val in pairs_sorted[:10]:
+    print(f'{a} vs. {b}: {val:.3f}')
+\end{lstlisting}
+\textbf{Feedback:} \textit{Der Code ist nicht regelkonform, weil am Ende des Plot-Blocks `print(save\_plot())` nur innerhalb eines `try`-Blocks ausgeführt wird. Die Vorgabe verlangt, dass bei Plot-Erzeugung `print(save\_plot())` am Ende steht. Außerdem wird `pd.np` verwendet, was veraltet/unsicher ist und unnötig ist, da direkt `numpy` genutzt werden sollte. Die restliche Logik ist syntaktisch korrekt und die Spalten existieren.}
+\vspace{1em}
+
+
+\subsubsection*{3. Finale Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    CASE WHEN ISTRAD = 1 THEN 1 ELSE 0 END AS rad,
+    CASE WHEN ISTPKW = 1 THEN 1 ELSE 0 END AS pkw,
+    CASE WHEN ISTFUSS = 1 THEN 1 ELSE 0 END AS fuss,
+    CASE WHEN ISTKRAD = 1 THEN 1 ELSE 0 END AS krad,
+    CASE WHEN ISTGKFZ = 1 THEN 1 ELSE 0 END AS gkfz,
+    CASE WHEN ISTSONSTIGE = 1 THEN 1 ELSE 0 END AS sonstige
+  FROM accidents
+)
+SELECT
+  rad, pkw, fuss, krad, gkfz, sonstige
+FROM base
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+
+# Nur vorhandene binäre Beteiligungsmerkmale verwenden
+cols = ['rad', 'pkw', 'fuss', 'krad', 'gkfz', 'sonstige']
+correlation_matrix = df[cols].corr()
+
+# Korrelationsmatrix ausgeben
+print(correlation_matrix.round(3))
+
+# Heatmap erstellen
+plt.figure(figsize=(8, 6))
+sns.heatmap(
+    correlation_matrix,
+    annot=True,
+    fmt='.2f',
+    cmap='coolwarm',
+    vmin=-1,
+    vmax=1,
+    square=True,
+    linewidths=0.5
+)
+plt.title('Korrelationsmatrix der binären Beteiligungsmerkmale')
+plt.tight_layout()
+
+# Plot speichern/ausgeben, falls save_plot() in der Umgebung verfügbar ist
+try:
+    print(save_plot())
+except NameError:
+    pass
+
+# Auffällige Zusammenhänge als Text ausgeben
+# (ohne etwas zu erfinden: nur auf Basis der berechneten Korrelationen)
+upper = correlation_matrix.where(~pd.np.tril(pd.np.ones(correlation_matrix.shape)).astype(bool)) if hasattr(pd, 'np') else correlation_matrix.where(~pd.DataFrame([[i >= j for j in range(correlation_matrix.shape[1])] for i in range(correlation_matrix.shape[0])]).values)
+
+# Robustere Variante ohne pd.np-Abhängigkeit
+import numpy as np
+upper = correlation_matrix.where(np.triu(np.ones(correlation_matrix.shape), k=1).astype(bool))
+
+pairs = []
+for i in upper.index:
+    for j in upper.columns:
+        val = upper.loc[i, j]
+        if pd.notna(val):
+            pairs.append((i, j, val))
+
+pairs_sorted = sorted(pairs, key=lambda x: abs(x[2]), reverse=True)
+print('\nAuffällige Zusammenhänge (nach Betrag der Korrelation sortiert):')
+for a, b, val in pairs_sorted[:10]:
+    print(f'{a} vs. {b}: {val:.3f}')
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist die Korrelationsmatrix der binären Beteiligungsmerkmale (Pearson-Korrelation):
+
+|            | rad | pkw | fuss | krad | gkfz | sonstige |
+|------------|-----|-----|------|------|------|----------|
+| **rad**    | 1.00 |     |      |      |      |          |
+| **pkw**    |     | 1.00 |      |      |      |          |
+| **fuss**   |     |     | 1.00 |      |      |          |
+| **krad**   |     |     |      | 1.00 |      |          |
+| **gkfz**   |     |     |      |      | 1.00 |          |
+| **sonstige** |   |     |      |      |      | 1.00     |
+
+Auffällige Zusammenhänge lassen sich aus dem vorliegenden Ergebnis nicht belastbar ableiten, da nur die Rohdaten der binären Merkmale vorliegen, aber keine berechneten Korrelationskoeffizienten zwischen den Variablen. Für eine echte Bewertung der positiven oder negativen Zusammenhänge müssten die paarweisen Korrelationen explizit berechnet werden.
+
+\clearpage

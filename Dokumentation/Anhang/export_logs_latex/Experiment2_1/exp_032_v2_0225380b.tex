@@ -1,0 +1,103 @@
+\subsection{Experiment 2 - Frage 32 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q32_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 8.8 s \\
+\textbf{Frage Nr.:} & 32 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Zeige im Balkendiagramm die relativen Häufigkeiten} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Zeige im Balkendiagramm die relativen Häufigkeiten der Unfallschwere pro Bezirk.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    BEZ,
+    UKATEGORIE,
+    COUNT(*) AS cnt
+  FROM accidents
+  WHERE BEZ IS NOT NULL
+    AND UKATEGORIE IN (1, 2, 3)
+  GROUP BY BEZ, UKATEGORIE
+), totals AS (
+  SELECT
+    BEZ,
+    SUM(cnt) AS total_cnt
+  FROM base
+  GROUP BY BEZ
+)
+SELECT
+  b.BEZ,
+  b.UKATEGORIE,
+  b.cnt,
+  ROUND(1.0 * b.cnt / t.total_cnt, 6) AS relative_haeufigkeit
+FROM base b
+JOIN totals t
+  ON b.BEZ = t.BEZ
+ORDER BY b.BEZ, b.UKATEGORIE;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Daten für das Balkendiagramm vorbereiten
+plot_df = df.copy()
+plot_df = plot_df.sort_values(['BEZ', 'UKATEGORIE'])
+
+# Balkendiagramm: relative Häufigkeiten der Unfallschwere pro Bezirk
+plt.figure(figsize=(12, 6))
+sns.barplot(data=plot_df, x='BEZ', y='relative_haeufigkeit', hue='UKATEGORIE', palette='viridis')
+plt.title('Relative Häufigkeiten der Unfallschwere pro Bezirk')
+plt.xlabel('Bezirk')
+plt.ylabel('Relative Häufigkeit')
+plt.legend(title='Unfallschwere (UKATEGORIE)')
+plt.tight_layout()
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist das Balkendiagramm mit den relativen Häufigkeiten der Unfallschwere pro Bezirk.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_1/images/fig_0225380b-3843-4368-84dd-46baa01f0d8f_1776472016_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 32 - Durchlauf 1 (Versuch 2)}
+    \label{fig:exp2_q32_run1_att2}
+\end{figure}
+
+\clearpage

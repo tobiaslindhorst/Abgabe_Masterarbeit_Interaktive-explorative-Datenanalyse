@@ -1,0 +1,77 @@
+\subsection{Experiment 2 - Frage 25 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q25_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 8.09 s \\
+\textbf{Frage Nr.:} & 25 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH full_duplicates AS (
+  SELECT 
+    COUNT(*) AS duplicate_rows,
+    COUNT(DISTINCT COALESCE(CAST("﻿OBJECTID" AS TEXT), '') || '|' || COALESCE(CAST(LAND AS TEXT), '') || '|' || COALESCE(CAST(BEZ AS TEXT), '') || '|' || COALESCE(CAST(LOR_AB_2021 AS TEXT), '') || '|' || COALESCE(CAST(UJAHR AS TEXT), '') || '|' || COALESCE(CAST(UMONAT AS TEXT), '') || '|' || COALESCE(CAST(USTUNDE AS TEXT), '') || '|' || COALESCE(CAST(UWOCHENTAG AS TEXT), '') || '|' || COALESCE(CAST(UKATEGORIE AS TEXT), '') || '|' || COALESCE(CAST(UART AS TEXT), '') || '|' || COALESCE(CAST(UTYP1 AS TEXT), '') || '|' || COALESCE(CAST(ULICHTVERH AS TEXT), '') || '|' || COALESCE(CAST(ISTRAD AS TEXT), '') || '|' || COALESCE(CAST(ISTPKW AS TEXT), '') || '|' || COALESCE(CAST(ISTFUSS AS TEXT), '') || '|' || COALESCE(CAST(ISTKRAD AS TEXT), '') || '|' || COALESCE(CAST(ISTGKFZ AS TEXT), '') || '|' || COALESCE(CAST(ISTSONSTIGE AS TEXT), '') || '|' || COALESCE(CAST(USTRZUSTAND AS TEXT), '') || '|' || COALESCE(CAST(LINREFX AS TEXT), '') || '|' || COALESCE(CAST(LINREFY AS TEXT), '') || '|' || COALESCE(CAST(XGCSWGS84 AS TEXT), '') || '|' || COALESCE(CAST(YGCSWGS84 AS TEXT), '')) AS unique_rows
+  FROM accidents
+),
+potential_duplicates AS (
+  SELECT 
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    BEZ,
+    UTYP1,
+    LINREFX,
+    LINREFY,
+    COUNT(*) AS row_count
+  FROM accidents
+  GROUP BY UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY
+  HAVING COUNT(*) > 1
+)
+SELECT 
+  (SELECT duplicate_rows FROM full_duplicates) AS full_duplicate_rows,
+  (SELECT unique_rows FROM full_duplicates) AS unique_full_rows,
+  (SELECT duplicate_rows - unique_rows FROM full_duplicates) AS full_duplicate_excess_rows,
+  COUNT(*) AS potential_duplicate_groups,
+  COALESCE(SUM(row_count - 1), 0) AS potential_duplicate_excess_rows
+FROM potential_duplicates;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ja. Es gibt keine vollständig identischen Datenzeilen im Sinne von Mehrfachvorkommen derselben kompletten Zeile: 23.077 Zeilen sind vollständig eindeutig, und es gibt 0 zusätzliche exakte Dublettenzeilen.
+
+Bei der Prüfung auf potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten wurden 3 Dubletten-Gruppen gefunden, mit insgesamt 3 zusätzlichen Zeilen innerhalb dieser Gruppen.
+
+\clearpage

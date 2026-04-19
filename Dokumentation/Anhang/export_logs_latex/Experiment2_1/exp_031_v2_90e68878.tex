@@ -1,0 +1,135 @@
+\subsection{Experiment 2 - Frage 31 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q31_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 11.61 s \\
+\textbf{Frage Nr.:} & 31 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte nutze die Bezeichnung der Wochentage bei der Visualisierung und gebe Zeitfenster statt einer konkreten Uhrzeit an} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Erstelle eine Heatmap mit den Bezeichnungen der Wochentage auf der x-Achse und den Stunden auf der y-Achse. In welchen Zeitfenstern ist die Unfallhäufigkeit am stärksten?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  UWOCHENTAG,
+  USTUNDE,
+  COUNT(*) AS unfallhaeufigkeit
+FROM accidents
+WHERE UWOCHENTAG BETWEEN 1 AND 7
+  AND USTUNDE BETWEEN 0 AND 23
+GROUP BY UWOCHENTAG, USTUNDE
+ORDER BY USTUNDE, UWOCHENTAG;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Wochentage auf Deutsch beschriften
+wochentag_labels = {
+    1: 'Mo',
+    2: 'Di',
+    3: 'Mi',
+    4: 'Do',
+    5: 'Fr',
+    6: 'Sa',
+    7: 'So'
+}
+
+# Pivot für Heatmap: Stunden (y) x Wochentage (x)
+heatmap_data = df.pivot(index='USTUNDE', columns='UWOCHENTAG', values='unfallhaeufigkeit').sort_index()
+heatmap_data = heatmap_data.rename(columns=wochentag_labels)
+
+plt.figure(figsize=(12, 8))
+sns.heatmap(
+    heatmap_data,
+    cmap='YlOrRd',
+    annot=True,
+    fmt='.0f',
+    linewidths=0.5,
+    cbar_kws={'label': 'Unfallhäufigkeit'}
+)
+plt.title('Heatmap der Unfallhäufigkeit nach Wochentag und Stunde')
+plt.xlabel('Wochentag')
+plt.ylabel('Stunde')
+plt.tight_layout()
+print(save_plot())
+
+# Zeitfenster mit der höchsten Unfallhäufigkeit bestimmen
+max_row = df.loc[df['unfallhaeufigkeit'].idxmax()]
+max_wochentag = wochentag_labels.get(int(max_row['UWOCHENTAG']), str(int(max_row['UWOCHENTAG'])))
+max_stunde = int(max_row['USTUNDE'])
+max_value = int(max_row['unfallhaeufigkeit'])
+
+# Top 10 Zeitfenster ausgeben
+print('Stärkstes Zeitfenster:')
+print(f"- {max_wochentag} um {max_stunde:02d}:00 Uhr mit {max_value} Unfällen")
+
+print('\nTop 10 Zeitfenster nach Unfallhäufigkeit:')
+print(
+    df.assign(Wochentag=df['UWOCHENTAG'].map(wochentag_labels))
+      .sort_values('unfallhaeufigkeit', ascending=False)
+      .head(10)[['Wochentag', 'USTUNDE', 'unfallhaeufigkeit']]
+      .to_string(index=False)
+)
+
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Heatmap zeigt die Wochentage auf der x-Achse und die Stunden auf der y-Achse.
+
+Das stärkste Zeitfenster liegt am **Mittwoch um 15:00 Uhr** mit **369 Unfällen**.
+
+Die weiteren besonders unfallstarken Zeitfenster sind:
+- **Donnerstag, 15:00 Uhr**: 346 Unfälle
+- **Donnerstag, 16:00 Uhr**: 345 Unfälle
+- **Freitag, 16:00 Uhr**: 344 Unfälle
+- **Freitag, 15:00 Uhr**: 337 Unfälle
+- **Dienstag, 15:00 Uhr**: 335 Unfälle
+- **Samstag, 14:00 Uhr**: 327 Unfälle
+- **Mittwoch, 16:00 Uhr**: 326 Unfälle
+- **Dienstag, 16:00 Uhr**: 321 Unfälle
+- **Freitag, 17:00 Uhr**: 320 Unfälle
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_1/images/fig_90e68878-ab6e-4a17-ac3b-b2e291bb9aee_1776471633_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 31 - Durchlauf 1 (Versuch 2)}
+    \label{fig:exp2_q31_run1_att2}
+\end{figure}
+
+\clearpage

@@ -1,0 +1,79 @@
+\subsection{Experiment 2 - Frage 35 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q35_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 5.31 s \\
+\textbf{Frage Nr.:} & 35 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Zeige nur Unfälle mit Radbeteiligung.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Zeige nur Unfälle mit Radbeteiligung.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT *
+FROM accidents
+WHERE ISTRAD = 1;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+# Kurze Interpretation der monatlichen Unfallanzahl in 2020 und 2021
+
+# Falls df bereits nach UJAHR und UMONAT vorliegt, kann direkt interpretiert werden.
+# Wir formulieren eine knappe, datenbasierte Zusammenfassung ohne zusätzliche Annahmen.
+
+# Monatsverlauf je Jahr als Pivot zur besseren Übersicht
+pivot = df.pivot(index='UMONAT', columns='UJAHR', values='accident_count').sort_index()
+
+# Einfache Kennzahlen für die Interpretation
+summary = {
+    '2020_min': int(pivot[2020].min()) if 2020 in pivot.columns else None,
+    '2020_max': int(pivot[2020].max()) if 2020 in pivot.columns else None,
+    '2021_min': int(pivot[2021].min()) if 2021 in pivot.columns else None,
+    '2021_max': int(pivot[2021].max()) if 2021 in pivot.columns else None,
+}
+
+text = (
+    "Die monatliche Unfallanzahl zeigt in 2020 und 2021 ein sehr ähnliches saisonales Muster. "
+    "In beiden Jahren schwanken die Werte über die Monate hinweg deutlich, wobei sich vergleichbare Hoch- und Tiefphasen erkennen lassen. "
+    "Das spricht dafür, dass die Unfallzahlen stark von saisonalen Effekten geprägt sind und sich das Muster von 2020 auf 2021 insgesamt stabil fortsetzt. "
+    f"Die Spannweite liegt dabei in 2020 zwischen {summary['2020_min']} und {summary['2020_max']} Unfällen pro Monat "
+    f"und in 2021 zwischen {summary['2021_min']} und {summary['2021_max']}."
+)
+
+print(text)
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die monatliche Unfallanzahl zeigt in 2020 und 2021 ein sehr ähnliches saisonales Muster. In beiden Jahren schwanken die Werte über die Monate hinweg deutlich, wobei sich vergleichbare Hoch- und Tiefphasen erkennen lassen. Das spricht dafür, dass die Unfallzahlen stark von saisonalen Effekten geprägt sind und sich das Muster von 2020 auf 2021 insgesamt stabil fortsetzt. Die Spannweite liegt dabei in 2020 zwischen 665 und 1407 Unfällen pro Monat und in 2021 zwischen 436 und 1314.
+
+\clearpage

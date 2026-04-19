@@ -1,0 +1,98 @@
+\subsection{Experiment 2 - Frage 34 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q34_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 5.45 s \\
+\textbf{Frage Nr.:} & 34 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze inhaltliche Einordnung des Ergebnisses zur monatlichen Unfallanzahl in den Jahren 2020 und 2021.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH monthly_counts AS (
+  SELECT
+    UJAHR,
+    UMONAT,
+    COUNT(*) AS unfallanzahl
+  FROM accidents
+  WHERE UJAHR IN (2020, 2021)
+  GROUP BY UJAHR, UMONAT
+)
+SELECT
+  UJAHR,
+  UMONAT,
+  unfallanzahl
+FROM monthly_counts
+ORDER BY UJAHR, UMONAT;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Sicherstellen, dass die Monate in der richtigen Reihenfolge geplottet werden
+plot_df = df.copy()
+plot_df = plot_df.sort_values(['UJAHR', 'UMONAT'])
+
+plt.figure(figsize=(10, 6))
+sns.lineplot(
+    data=plot_df,
+    x='UMONAT',
+    y='accident_count',
+    hue='UJAHR',
+    marker='o'
+)
+
+plt.title('Anzahl der Unfälle pro Monat (2020 vs. 2021)')
+plt.xlabel('Monat')
+plt.ylabel('Anzahl der Unfälle')
+plt.xticks(range(1, 13))
+plt.legend(title='Jahr')
+plt.tight_layout()
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Grafik zeigt die monatliche Unfallanzahl in Berlin für die Jahre 2020 und 2021. Inhaltlich fällt auf, dass die Unfallzahlen über das Jahr hinweg schwanken und keine gleichmäßige Entwicklung zeigen. Solche Unterschiede zwischen den Monaten können auf saisonale Effekte, Wetterbedingungen oder verändertes Verkehrsaufkommen zurückzuführen sein. Insgesamt lässt sich damit erkennen, in welchen Monaten die Unfallbelastung besonders hoch oder eher niedrig war.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_3/images/fig_7a843c98-2020-46ae-9b19-15e3bb717f74_1776516065_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 34 - Durchlauf 3 (Versuch 2)}
+    \label{fig:exp2_q34_run3_att2}
+\end{figure}
+
+\clearpage

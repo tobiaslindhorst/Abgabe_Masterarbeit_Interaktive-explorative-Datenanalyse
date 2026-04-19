@@ -1,0 +1,169 @@
+\subsection{Experiment 3 - Frage 32 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp3_q32_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 18.36 s \\
+\textbf{Frage Nr.:} & 32 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Visualisiere die Unfallschwere pro Bezirk als gestapeltes Balkendiagramm. Welcher Bezirk weist relativ den höchsten Anteil schwerer Unfälle auf?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Visualisiere die Unfallschwere pro Bezirk als gestapeltes Balkendiagramm. Welcher Bezirk weist relativ den höchsten Anteil schwerer Unfälle auf?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: False \\
+        9 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        10 & \texttt{agent\_python\_validation} & Py Valid: False \\
+        11 & \texttt{agent\_python\_generation} & Py Retry: 3 \\
+        12 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        13 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        14 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Fehlgeschlagene Validierungen (Self-Correction)}
+\textbf{Fehlgeschlagener Python-Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# Sicherstellen, dass nach BEZ sortiert wird
+plot_df = df.sort_values('BEZ').copy()
+
+# Gestapeltes Balkendiagramm: schwere Unfälle vs. übrige Unfälle
+plot_df['sonstige_unfaelle'] = plot_df['gesamt_unfaelle'] - plot_df['schwere_unfaelle']
+
+fig, ax = plt.subplots(figsize=(10, 6))
+ax.bar(plot_df['BEZ'].astype(str), plot_df['schwere_unfaelle'], label='Schwere Unfälle')
+ax.bar(plot_df['BEZ'].astype(str), plot_df['sonstige_unfaelle'], bottom=plot_df['schwere_unfaelle'], label='Übrige Unfälle')
+
+ax.set_title('Unfallschwere pro Bezirk')
+ax.set_xlabel('Bezirk')
+ax.set_ylabel('Anzahl Unfälle')
+ax.legend()
+plt.xticks(rotation=0)
+plt.tight_layout()
+
+# Bezirk mit dem höchsten relativen Anteil schwerer Unfälle
+idx_max = plot_df['anteil_schwer'].idxmax()
+bez_max = int(plot_df.loc[idx_max, 'BEZ'])
+anteil_max = float(plot_df.loc[idx_max, 'anteil_schwer'])
+print(f"Bezirk mit dem höchsten relativen Anteil schwerer Unfälle: Bezirk {bez_max} ({anteil_max:.2%})")
+print(save_plot())
+\end{lstlisting}
+\textbf{Feedback:} \textit{Der Code ist syntaktisch korrekt und verwendet nur erlaubte Bibliotheken, aber `print(save\_plot())` setzt voraus, dass `save\_plot` definiert ist. Diese Funktion ist im Code nicht definiert und auch nicht als verfügbar angegeben, daher würde der Code zur Laufzeit mit einem `NameError` fehlschlagen. Bitte entweder `save\_plot()` korrekt bereitstellen oder den Plot auf eine andere, definierte Weise speichern/ausgeben.}
+\vspace{1em}
+
+\textbf{Fehlgeschlagener Python-Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+
+# Daten nach Bezirk sortieren
+plot_df = df.sort_values('BEZ').copy()
+
+# Gestapeltes Balkendiagramm: Gesamtunfälle und schwere Unfälle
+plt.figure(figsize=(10, 6))
+plt.bar(plot_df['BEZ'].astype(str), plot_df['gesamt_unfaelle'], label='Gesamtunfälle', color='#9ecae1')
+plt.bar(plot_df['BEZ'].astype(str), plot_df['schwere_unfaelle'], label='Schwere Unfälle', color='#de2d26')
+
+plt.title('Unfallschwere pro Bezirk')
+plt.xlabel('Bezirk')
+plt.ylabel('Anzahl Unfälle')
+plt.legend()
+plt.tight_layout()
+
+# Bezirk mit dem höchsten relativen Anteil schwerer Unfälle
+max_row = df.loc[df['anteil_schwer'].idxmax()]
+print(f"Bezirk mit dem höchsten Anteil schwerer Unfälle: {int(max_row['BEZ'])} (Anteil: {max_row['anteil_schwer']:.2%})")
+
+# Plot ausgeben/speichern
+print(save_plot())
+\end{lstlisting}
+\textbf{Feedback:} \textit{Der Plot ist nicht korrekt gestapelt: `plt.bar(...)` wird zweimal mit denselben x-Positionen aufgerufen, aber ohne `bottom=...`. Dadurch werden die Balken überlagert statt gestapelt. Für ein gestapeltes Balkendiagramm muss der zweite Balken mit `bottom=plot\_df['gesamt\_unfaelle'] - plot\_df['schwere\_unfaelle']` oder einer passenden Restmenge gezeichnet werden. Außerdem ist `save\_plot()` nicht definiert, sofern es nicht in der Umgebung bereitgestellt wird; falls nicht vorhanden, führt `print(save\_plot())` zu einem Fehler.}
+\vspace{1em}
+
+
+\subsubsection*{3. Finale Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH district_stats AS (
+  SELECT
+    BEZ,
+    SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS schwere_unfaelle,
+    COUNT(*) AS gesamt_unfaelle,
+    1.0 * SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*) AS anteil_schwer
+  FROM accidents
+  WHERE BEZ IS NOT NULL
+  GROUP BY BEZ
+)
+SELECT
+  BEZ,
+  schwere_unfaelle,
+  gesamt_unfaelle,
+  anteil_schwer
+FROM district_stats
+ORDER BY anteil_schwer DESC, schwere_unfaelle DESC;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+
+# Daten nach Bezirk sortieren für eine übersichtliche Darstellung
+plot_df = df.sort_values('BEZ').copy()
+
+# Gestapeltes Balkendiagramm: schwere Unfälle + übrige Unfälle
+rest_unfaelle = plot_df['gesamt_unfaelle'] - plot_df['schwere_unfaelle']
+
+plt.figure(figsize=(12, 6))
+plt.bar(plot_df['BEZ'].astype(str), plot_df['schwere_unfaelle'], label='Schwere Unfälle')
+plt.bar(plot_df['BEZ'].astype(str), rest_unfaelle, bottom=plot_df['schwere_unfaelle'], label='Übrige Unfälle')
+
+plt.xlabel('Bezirk')
+plt.ylabel('Anzahl Unfälle')
+plt.title('Unfallschwere pro Bezirk')
+plt.legend()
+plt.tight_layout()
+
+# Bezirk mit dem höchsten relativen Anteil schwerer Unfälle
+max_row = plot_df.loc[plot_df['anteil_schwer'].idxmax()]
+print(f"Bezirk mit dem höchsten relativen Anteil schwerer Unfälle: {int(max_row['BEZ'])} (Anteil: {max_row['anteil_schwer']:.2%})")
+
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Der Bezirk mit dem höchsten relativen Anteil schwerer Unfälle ist Bezirk 5 mit 20,87 \%.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment3_2/images/fig_470ca835-c3ef-4ee1-bac5-e1d2b188a959_1776418244_v1.png}
+    \caption[]{Visualisierung Experiment 3 - Frage 32 - Durchlauf 2 (Versuch 1)}
+    \label{fig:exp3_q32_run2_att1}
+\end{figure}
+
+\clearpage

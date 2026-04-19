@@ -1,0 +1,65 @@
+\subsection{Experiment 1 - Frage 5 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp1_q5_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 4.42 s \\
+\textbf{Frage Nr.:} & 5 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Wie verteilen sich die Unfallarten nach UART über den gesamten Datensatz?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Wie verteilen sich die Unfallarten nach UART über den gesamten Datensatz?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  UART,
+  COUNT(*) AS anzahl_unfaelle
+FROM accidents
+GROUP BY UART
+ORDER BY anzahl_unfaelle DESC, UART ASC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Über den gesamten Datensatz verteilen sich die Unfallarten nach UART wie folgt:
+
+- UART 5: 8.987 Unfälle
+- UART 2: 4.123 Unfälle
+- UART 0: 3.303 Unfälle
+- UART 6: 2.642 Unfälle
+- UART 1: 1.918 Unfälle
+- UART 3: 1.271 Unfälle
+- UART 4: 324 Unfälle
+- UART 8: 242 Unfälle
+- UART 9: 222 Unfälle
+- UART 7: 45 Unfälle
+
+\clearpage

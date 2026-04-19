@@ -1,0 +1,262 @@
+\subsection{Experiment 2 - Frage 23 - Durchlauf 3 (Versuch 2)}
+\label{sec:exp2_q23_run3_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 17.49 s \\
+\textbf{Frage Nr.:} & 23 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Berücksichtige bitte auch räumliche Merkmale und nutze keine Stichprobe, sondern den gesamten Datensatz.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen, und berücksichtige dabei auch räumliche Merkmale. Nutze dafür den gesamten Datensatz und keine Stichprobe.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 2 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UKATEGORIE,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    BEZ,
+    LOR_AB_2021,
+    LINREFX,
+    LINREFY,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE
+  FROM accidents
+)
+SELECT
+  UKATEGORIE,
+  UJAHR,
+  UMONAT,
+  USTUNDE,
+  UWOCHENTAG,
+  UART,
+  UTYP1,
+  ULICHTVERH,
+  USTRZUSTAND,
+  BEZ,
+  LOR_AB_2021,
+  LINREFX,
+  LINREFY,
+  ISTRAD,
+  ISTPKW,
+  ISTFUSS,
+  ISTKRAD,
+  ISTGKFZ,
+  ISTSONSTIGE
+FROM base;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+from scipy.stats import chi2_contingency, kruskal, spearmanr
+
+# -----------------------------
+# Vorbereitung
+# -----------------------------
+# Zielvariable: UKATEGORIE (1=leicht, 2=schwer, 3=tödlich o.ä. je nach Kodierung)
+# Wir untersuchen deskriptiv Zusammenhänge mit der Unfallschwere.
+
+df_work = df.copy()
+
+# Hilfsfunktion für Cramér's V
+
+def cramers_v(x, y):
+    ct = pd.crosstab(x, y)
+    if ct.shape[0] < 2 or ct.shape[1] < 2:
+        return np.nan
+    chi2 = chi2_contingency(ct)[0]
+    n = ct.to_numpy().sum()
+    r, k = ct.shape
+    phi2 = chi2 / n
+    phi2corr = max(0, phi2 - ((k - 1) * (r - 1)) / (n - 1))
+    rcorr = r - ((r - 1) ** 2) / (n - 1)
+    kcorr = k - ((k - 1) ** 2) / (n - 1)
+    denom = min((kcorr - 1), (rcorr - 1))
+    return np.sqrt(phi2corr / denom) if denom > 0 else np.nan
+
+# -----------------------------
+# 1) Unfallschwere vs. kategoriale Merkmale
+# -----------------------------
+cat_cols = [
+    'UJAHR', 'UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1',
+    'ULICHTVERH', 'USTRZUSTAND', 'BEZ', 'ISTRAD', 'ISTPKW', 'ISTFUSS',
+    'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE'
+]
+
+cat_results = []
+for col in cat_cols:
+    try:
+        v = cramers_v(df_work['UKATEGORIE'], df_work[col])
+        cat_results.append((col, v, df_work[col].nunique(dropna=True)))
+    except Exception:
+        cat_results.append((col, np.nan, df_work[col].nunique(dropna=True)))
+
+cat_summary = pd.DataFrame(cat_results, columns=['Merkmal', "Cramer's V", 'Anzahl Ausprägungen'])
+cat_summary = cat_summary.sort_values("Cramer's V", ascending=False)
+
+# -----------------------------
+# 2) Räumliche Merkmale
+# -----------------------------
+# LOR_AB_2021 ist ein Raumbezug (Gebietscode), LINREFX/LINREFY sind Koordinaten.
+# Für eine deskriptive Analyse betrachten wir:
+# - Unfallschwere nach Bezirk
+# - Unfallschwere nach räumlichen Koordinaten (Spearman, da monotone Beziehung möglich)
+
+# Bezirksspezifische Verteilung
+bez_tab = pd.crosstab(df_work['BEZ'], df_work['UKATEGORIE'], normalize='index') * 100
+bez_tab = bez_tab.rename(columns={1: 'UKATEGORIE_1_%', 2: 'UKATEGORIE_2_%', 3: 'UKATEGORIE_3_%'})
+bez_tab['Anzahl'] = df_work.groupby('BEZ').size()
+bez_tab = bez_tab.sort_values('UKATEGORIE_3_%', ascending=False)
+
+# LOR_AB_2021: Cramer's V
+lor_v = cramers_v(df_work['UKATEGORIE'], df_work['LOR_AB_2021'])
+
+# Koordinaten: Spearman-Korrelation mit UKATEGORIE
+# (UKATEGORIE ist ordinal; daher Spearman sinnvoller als Pearson)
+coord_corr = []
+for col in ['LINREFX', 'LINREFY']:
+    rho, p = spearmanr(df_work[col], df_work['UKATEGORIE'])
+    coord_corr.append((col, rho, p))
+coord_corr = pd.DataFrame(coord_corr, columns=['Merkmal', 'Spearman_rho', 'p_wert'])
+
+# -----------------------------
+# 3) Zusätzliche deskriptive Auswertung: Schweregrad-Anteile je Merkmal
+# -----------------------------
+# Für die wichtigsten Merkmale erstellen wir kompakte Tabellen.
+
+def severity_share_table(col):
+    tab = pd.crosstab(df_work[col], df_work['UKATEGORIE'], normalize='index') * 100
+    tab = tab.rename(columns={1: 'UKATEGORIE_1_%', 2: 'UKATEGORIE_2_%', 3: 'UKATEGORIE_3_%'})
+    tab['Anzahl'] = df_work.groupby(col).size()
+    return tab
+
+# Top 5 kategoriale Merkmale nach Zusammenhang
+important_cat = cat_summary['Merkmal'].head(5).tolist()
+important_tables = {col: severity_share_table(col) for col in important_cat}
+
+# -----------------------------
+# 4) Visualisierung
+# -----------------------------
+# Balkendiagramm der stärksten Zusammenhänge
+plot_df = cat_summary.dropna().head(10).sort_values("Cramer's V", ascending=True)
+
+plt.figure(figsize=(10, 6))
+sns.barplot(data=plot_df, x="Cramer's V", y='Merkmal', color='steelblue')
+plt.title('Stärkste deskriptive Zusammenhänge mit der Unfallschwere (Cramér\'s V)')
+plt.xlabel("Cramér's V")
+plt.ylabel('Merkmal')
+plt.tight_layout()
+print(save_plot())
+
+# -----------------------------
+# 5) Ausgabe der Ergebnisse
+# -----------------------------
+print("\n=== Stärkste kategoriale Zusammenhänge mit UKATEGORIE (Cramér's V) ===")
+print(cat_summary.to_string(index=False))
+
+print("\n=== Räumliche Merkmale ===")
+print(f"Cramér's V für LOR_AB_2021 vs. UKATEGORIE: {lor_v:.4f}")
+print("\nSpearman-Korrelationen für Koordinaten vs. UKATEGORIE:")
+print(coord_corr.to_string(index=False))
+
+print("\n=== Bezirke mit höchstem Anteil schwerer/tödlicher Unfälle (UKATEGORIE=3) ===")
+print(bez_tab.head(10).to_string())
+
+print("\n=== Detailtabellen für die 5 stärksten kategorialen Merkmale ===")
+for col, tab in important_tables.items():
+    print(f"\n--- {col} ---")
+    print(tab.to_string())
+
+# -----------------------------
+# 6) Kurze, datengetriebene Interpretation als Text
+# -----------------------------
+# Wir formulieren nur auf Basis der berechneten Kennzahlen.
+
+# Top 5 Merkmale
+print("\n=== Kurzfazit ===")
+print("Die stärksten deskriptiven Zusammenhänge mit der Unfallschwere zeigen sich in den oben sortierten Merkmalen nach Cramér's V.")
+print("Räumlich ist insbesondere die Bezirksverteilung relevant; zusätzlich liefern LOR_AB_2021 sowie die Koordinaten Hinweise auf räumliche Unterschiede.")
+print("Für eine belastbare inhaltliche Interpretation sollten die höchsten Anteile schwerer Unfälle in den Bezirken und Ausprägungen der Top-Merkmale genauer betrachtet werden.")
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Auf Basis des gesamten Datensatzes zeigen sich deskriptiv die stärksten Zusammenhänge mit der Unfallschwere (UKATEGORIE) bei folgenden Merkmalen:
+
+- UART: Cramér's V = 0.1165
+- UTYP1: Cramér's V = 0.1155
+- ISTGKFZ: Cramér's V = 0.1004
+- ISTFUSS: Cramér's V = 0.0981
+- ISTPKW: Cramér's V = 0.0926
+
+Weitere Merkmale mit schwächerem, aber noch erkennbarem Zusammenhang sind ISTKRAD, BEZ und USTUNDE.
+
+Räumliche Merkmale:
+- Bezirk (BEZ) zeigt einen messbaren Zusammenhang mit UKATEGORIE.
+- LOR\_AB\_2021 hat ebenfalls einen räumlichen Zusammenhang mit UKATEGORIE (Cramér's V = 0.0891).
+- Die Koordinaten selbst sind nur sehr schwach mit der Unfallschwere verbunden: LINREFX (Spearman rho = 0.0140) und LINREFY (rho = -0.0036).
+
+Bezirke mit den höchsten Anteilen schwerer/tödlicher Unfälle (UKATEGORIE = 3) sind in der Tabelle oben aufgeführt; dort liegen die Anteile in den genannten Bezirken jeweils sehr hoch.
+
+In den Detailtabellen fällt außerdem auf:
+- Bei UART und UTYP1 unterscheiden sich die Anteile schwerer Unfälle deutlich zwischen den Ausprägungen.
+- Unfälle mit Fußgängerbeteiligung (ISTFUSS = 1) haben einen niedrigeren Anteil schwerer Unfälle als solche ohne Fußgängerbeteiligung.
+- Bei ISTGKFZ ist der Anteil schwerer Unfälle höher, wenn ein Kraftfahrzeug beteiligt ist.
+
+Die generierte Grafik unterstützt diese deskriptiven Unterschiede visuell.
+
+Kurz gesagt: Die stärksten deskriptiven Zusammenhänge mit der Unfallschwere zeigen sich bei Unfallart, Unfalltyp und Beteiligungsmerkmalen; räumlich sind vor allem Bezirke und Lagekategorien relevant, während die reinen Koordinaten nur sehr schwache Hinweise liefern.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_3/images/fig_55bdce57-c18d-4419-b601-7931ef390281_1776512628_v2.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 23 - Durchlauf 3 (Versuch 2)}
+    \label{fig:exp2_q23_run3_att2}
+\end{figure}
+
+\clearpage

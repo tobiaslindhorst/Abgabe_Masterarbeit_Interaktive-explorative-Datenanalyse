@@ -1,0 +1,64 @@
+\subsection{Experiment 1 - Frage 25 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp1_q25_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 7.86 s \\
+\textbf{Frage Nr.:} & 25 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH duplicate_full AS (
+  SELECT COUNT(*) AS cnt
+  FROM accidents
+  GROUP BY "OBJECTID", LAND, BEZ, LOR_AB_2021, UJAHR, UMONAT, USTUNDE, UWOCHENTAG, UKATEGORIE, UART, UTYP1, ULICHTVERH, ISTRAD, ISTPKW, ISTFUSS, ISTKRAD, ISTGKFZ, ISTSONSTIGE, USTRZUSTAND, LINREFX, LINREFY, XGCSWGS84, YGCSWGS84
+  HAVING COUNT(*) > 1
+), duplicate_partial AS (
+  SELECT COUNT(*) AS cnt
+  FROM accidents
+  GROUP BY UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY
+  HAVING COUNT(*) > 1
+)
+SELECT
+  (SELECT COUNT(*) FROM duplicate_full) AS full_duplicate_groups,
+  COALESCE((SELECT SUM(cnt) - COUNT(*) FROM (SELECT COUNT(*) AS cnt FROM accidents GROUP BY "OBJECTID", LAND, BEZ, LOR_AB_2021, UJAHR, UMONAT, USTUNDE, UWOCHENTAG, UKATEGORIE, UART, UTYP1, ULICHTVERH, ISTRAD, ISTPKW, ISTFUSS, ISTKRAD, ISTGKFZ, ISTSONSTIGE, USTRZUSTAND, LINREFX, LINREFY, XGCSWGS84, YGCSWGS84 HAVING COUNT(*) > 1)), 0) AS full_duplicate_extra_rows,
+  (SELECT COUNT(*) FROM duplicate_partial) AS partial_duplicate_groups,
+  COALESCE((SELECT SUM(cnt) - COUNT(*) FROM (SELECT COUNT(*) AS cnt FROM accidents GROUP BY UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY HAVING COUNT(*) > 1)), 0) AS partial_duplicate_extra_rows;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ja. Im Datensatz gibt es vollständig identische Datenzeilen: 2 Dubletten-Gruppen mit insgesamt 2 zusätzlichen identischen Zeilen. Zusätzlich gibt es 3 potenzielle Dubletten-Gruppen anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten, ebenfalls mit 3 zusätzlichen Zeilen.
+
+\clearpage

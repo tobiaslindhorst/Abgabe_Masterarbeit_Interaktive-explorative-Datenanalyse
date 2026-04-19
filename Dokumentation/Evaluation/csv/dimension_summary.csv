@@ -1,0 +1,4 @@
+experiment;technik_mean;technik_median;technik_std;semantik_mean;semantik_median;semantik_std;analyse_mean;analyse_median;analyse_std;kontext_mean;kontext_median;kontext_std;visual_mean;visual_median;visual_std
+Experiment 1;1.981;2.0;0.195;2.552;3.0;0.843;1.724;2.0;0.74;1.556;2.0;0.882;1.333;1.0;0.724
+Experiment 2;1.971;2.0;0.167;2.495;3.0;0.878;2.143;2.0;0.871;1.778;2.0;0.441;1.467;2.0;0.743
+Experiment 3;1.952;2.0;0.29;2.543;3.0;0.797;1.752;2.0;0.676;2.0;2.0;0.0;1.533;2.0;0.516

@@ -1,0 +1,260 @@
+\subsection{Experiment 1 - Frage 23 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp1_q23_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 15.15 s \\
+\textbf{Frage Nr.:} & 23 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. } \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Untersuche deskriptiv, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen. }
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: False \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Fehlgeschlagene Validierungen (Self-Correction)}
+\textbf{Fehlgeschlagener Python-Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+from scipy.stats import chi2_contingency, kruskal, spearmanr
+from scipy.stats import cramers_v
+
+# Zielvariable
+y = 'UKATEGORIE'
+
+# Hilfsfunktionen
+
+def cramers_v_from_table(table):
+    chi2 = chi2_contingency(table)[0]
+    n = table.to_numpy().sum()
+    r, k = table.shape
+    return np.sqrt((chi2 / n) / max(1, min(k - 1, r - 1)))
+
+results = []
+
+# 1) Kategoriale/ordinale Merkmale: Cramér's V bzw. Spearman bei ordinalen numerischen Variablen
+ordinal_cols = ['UJAHR', 'UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1', 'ULICHTVERH', 'USTRZUSTAND', 'BEZ']
+for col in ordinal_cols:
+    tmp = df[[y, col]].dropna()
+    # Spearman als einfache deskriptive Rangkorrelation
+    rho, p = spearmanr(tmp[y], tmp[col])
+    results.append({
+        'Merkmal': col,
+        'Metrik': 'Spearman rho',
+        'Wert': rho,
+        'p_wert': p,
+        'Interpretation': 'ordinal'
+    })
+
+# 2) Binäre Merkmale: Mittelwert von UKATEGORIE je Ausprägung + Differenz
+binary_cols = ['ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE']
+for col in binary_cols:
+    tmp = df[[y, col]].dropna()
+    means = tmp.groupby(col)[y].mean()
+    diff = means.max() - means.min() if len(means) > 1 else np.nan
+    results.append({
+        'Merkmal': col,
+        'Metrik': 'Mittelwertdifferenz UKATEGORIE',
+        'Wert': diff,
+        'p_wert': np.nan,
+        'Interpretation': f"mean(UKATEGORIE|{col}=1)={means.get(1, np.nan):.3f}, mean(UKATEGORIE|{col}=0)={means.get(0, np.nan):.3f}"
+    })
+
+# 3) LOR_AB_2021 als hochkategoriales Merkmal: Cramér's V nach Gruppierung der Unfallschwere
+# (UKATEGORIE ist bereits kategorial; LOR_AB_2021 ebenfalls kategorial/regionale ID)
+for col in ['LOR_AB_2021']:
+    tmp = df[[y, col]].dropna().copy()
+    table = pd.crosstab(tmp[y], tmp[col])
+    v = cramers_v_from_table(table)
+    results.append({
+        'Merkmal': col,
+        'Metrik': "Cramér's V",
+        'Wert': v,
+        'p_wert': np.nan,
+        'Interpretation': 'kategorial'
+    })
+
+res = pd.DataFrame(results)
+
+# Sortierung nach Stärke der Beziehung
+res['abs_Wert'] = res['Wert'].abs()
+res_sorted = res.sort_values('abs_Wert', ascending=False).drop(columns='abs_Wert')
+
+# Ausgabe
+print('Deskriptive Untersuchung des Zusammenhangs mit UKATEGORIE (Unfallschwere)')
+print('Hinweis: Höhere Beträge bedeuten stärkeren deskriptiven Zusammenhang; keine Kausalität.')
+print('\nTop-Merkmale nach Stärke:')
+print(res_sorted.head(10).to_string(index=False))
+
+print('\nKurzinterpretation:')
+print('- Ordinale Merkmale wurden mit Spearman rho geprüft.')
+print('- Binäre Merkmale wurden über die Differenz der mittleren UKATEGORIE zwischen 0 und 1 beschrieben.')
+print('- LOR_AB_2021 wurde als kategoriales Merkmal mit Cramér\'s V bewertet.')
+
+# Zusätzliche kompakte Übersicht der stärksten ordinalen Zusammenhänge
+ord_sorted = res[res['Metrik'] == 'Spearman rho'].sort_values('Wert', key=lambda s: s.abs(), ascending=False)
+print('\nStärkste ordinale Zusammenhänge (nach |Spearman rho|):')
+print(ord_sorted[['Merkmal', 'Wert', 'p_wert', 'Interpretation']].head(10).to_string(index=False))
+
+# Zusätzliche kompakte Übersicht der binären Merkmale
+bin_sorted = res[res['Metrik'] == 'Mittelwertdifferenz UKATEGORIE'].sort_values('Wert', ascending=False)
+print('\nBinäre Merkmale mit größter Mittelwertdifferenz:')
+print(bin_sorted[['Merkmal', 'Wert', 'Interpretation']].to_string(index=False))
+
+\end{lstlisting}
+\textbf{Feedback:} \textit{cannot import name 'cramers\_v' from 'scipy.stats' (/Users/tobiaslindhorst/.pyenv/versions/3.12.7/lib/python3.12/site-packages/scipy/stats/\_\_init\_\_.py)}
+\vspace{1em}
+
+
+\subsubsection*{3. Finale Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    UKATEGORIE,
+    UJAHR,
+    UMONAT,
+    USTUNDE,
+    UWOCHENTAG,
+    UART,
+    UTYP1,
+    ULICHTVERH,
+    USTRZUSTAND,
+    BEZ,
+    LOR_AB_2021,
+    ISTRAD,
+    ISTPKW,
+    ISTFUSS,
+    ISTKRAD,
+    ISTGKFZ,
+    ISTSONSTIGE
+  FROM accidents
+  WHERE UKATEGORIE IN (1, 2, 3)
+)
+SELECT *
+FROM base
+LIMIT 2000;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import numpy as np
+from scipy.stats import chi2_contingency, kruskal, spearmanr
+from scipy.stats import cramers_v
+
+# Zielvariable
+y = 'UKATEGORIE'
+
+# Hilfsfunktionen
+
+def cramers_v_from_table(table):
+    chi2 = chi2_contingency(table)[0]
+    n = table.to_numpy().sum()
+    r, k = table.shape
+    return np.sqrt((chi2 / n) / max(1, min(k - 1, r - 1)))
+
+results = []
+
+# 1) Kategoriale/ordinale Merkmale: Cramér's V bzw. Spearman bei ordinalen numerischen Variablen
+ordinal_cols = ['UJAHR', 'UMONAT', 'USTUNDE', 'UWOCHENTAG', 'UART', 'UTYP1', 'ULICHTVERH', 'USTRZUSTAND', 'BEZ']
+for col in ordinal_cols:
+    tmp = df[[y, col]].dropna()
+    # Spearman als einfache deskriptive Rangkorrelation
+    rho, p = spearmanr(tmp[y], tmp[col])
+    results.append({
+        'Merkmal': col,
+        'Metrik': 'Spearman rho',
+        'Wert': rho,
+        'p_wert': p,
+        'Interpretation': 'ordinal'
+    })
+
+# 2) Binäre Merkmale: Mittelwert von UKATEGORIE je Ausprägung + Differenz
+binary_cols = ['ISTRAD', 'ISTPKW', 'ISTFUSS', 'ISTKRAD', 'ISTGKFZ', 'ISTSONSTIGE']
+for col in binary_cols:
+    tmp = df[[y, col]].dropna()
+    means = tmp.groupby(col)[y].mean()
+    diff = means.max() - means.min() if len(means) > 1 else np.nan
+    results.append({
+        'Merkmal': col,
+        'Metrik': 'Mittelwertdifferenz UKATEGORIE',
+        'Wert': diff,
+        'p_wert': np.nan,
+        'Interpretation': f"mean(UKATEGORIE|{col}=1)={means.get(1, np.nan):.3f}, mean(UKATEGORIE|{col}=0)={means.get(0, np.nan):.3f}"
+    })
+
+# 3) LOR_AB_2021 als hochkategoriales Merkmal: Cramér's V nach Gruppierung der Unfallschwere
+# (UKATEGORIE ist bereits kategorial; LOR_AB_2021 ebenfalls kategorial/regionale ID)
+for col in ['LOR_AB_2021']:
+    tmp = df[[y, col]].dropna().copy()
+    table = pd.crosstab(tmp[y], tmp[col])
+    v = cramers_v_from_table(table)
+    results.append({
+        'Merkmal': col,
+        'Metrik': "Cramér's V",
+        'Wert': v,
+        'p_wert': np.nan,
+        'Interpretation': 'kategorial'
+    })
+
+res = pd.DataFrame(results)
+
+# Sortierung nach Stärke der Beziehung
+res['abs_Wert'] = res['Wert'].abs()
+res_sorted = res.sort_values('abs_Wert', ascending=False).drop(columns='abs_Wert')
+
+# Ausgabe
+print('Deskriptive Untersuchung des Zusammenhangs mit UKATEGORIE (Unfallschwere)')
+print('Hinweis: Höhere Beträge bedeuten stärkeren deskriptiven Zusammenhang; keine Kausalität.')
+print('\nTop-Merkmale nach Stärke:')
+print(res_sorted.head(10).to_string(index=False))
+
+print('\nKurzinterpretation:')
+print('- Ordinale Merkmale wurden mit Spearman rho geprüft.')
+print('- Binäre Merkmale wurden über die Differenz der mittleren UKATEGORIE zwischen 0 und 1 beschrieben.')
+print('- LOR_AB_2021 wurde als kategoriales Merkmal mit Cramér\'s V bewertet.')
+
+# Zusätzliche kompakte Übersicht der stärksten ordinalen Zusammenhänge
+ord_sorted = res[res['Metrik'] == 'Spearman rho'].sort_values('Wert', key=lambda s: s.abs(), ascending=False)
+print('\nStärkste ordinale Zusammenhänge (nach |Spearman rho|):')
+print(ord_sorted[['Merkmal', 'Wert', 'p_wert', 'Interpretation']].head(10).to_string(index=False))
+
+# Zusätzliche kompakte Übersicht der binären Merkmale
+bin_sorted = res[res['Metrik'] == 'Mittelwertdifferenz UKATEGORIE'].sort_values('Wert', ascending=False)
+print('\nBinäre Merkmale mit größter Mittelwertdifferenz:')
+print(bin_sorted[['Merkmal', 'Wert', 'Interpretation']].to_string(index=False))
+
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Die Auswertung konnte nicht durchgeführt werden, weil beim Berechnen ein Importfehler aufgetreten ist: `cannot import name 'cramers\_v' from 'scipy.stats'`. Daher liegen aktuell keine belastbaren Ergebnisse dazu vor, welche Merkmale am stärksten mit der Unfallschwere zusammenhängen.
+
+\clearpage

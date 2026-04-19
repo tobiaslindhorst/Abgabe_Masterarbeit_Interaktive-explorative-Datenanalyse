@@ -1,0 +1,81 @@
+\subsection{Experiment 2 - Frage 2 - Durchlauf 1 (Versuch 2)}
+\label{sec:exp2_q2_run1_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 7.68 s \\
+\textbf{Frage Nr.:} & 2 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte gib die Bezirke mit Namen aus.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte gib die Anzahl der Unfälle für die einzelnen Berliner Bezirke mit den Bezirksnamen aus.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+SELECT
+  CASE BEZ
+    WHEN 1 THEN 'Mitte'
+    WHEN 2 THEN 'Friedrichshain-Kreuzberg'
+    WHEN 3 THEN 'Pankow'
+    WHEN 4 THEN 'Charlottenburg-Wilmersdorf'
+    WHEN 5 THEN 'Spandau'
+    WHEN 6 THEN 'Steglitz-Zehlendorf'
+    WHEN 7 THEN 'Tempelhof-Schöneberg'
+    WHEN 8 THEN 'Neukölln'
+    WHEN 9 THEN 'Treptow-Köpenick'
+    WHEN 10 THEN 'Marzahn-Hellersdorf'
+    WHEN 11 THEN 'Lichtenberg'
+    WHEN 12 THEN 'Reinickendorf'
+    ELSE 'Unbekannt'
+  END AS bezirk_name,
+  COUNT(*) AS unfallanzahl
+FROM accidents
+GROUP BY BEZ
+ORDER BY unfallanzahl DESC, bezirk_name;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier sind die Berliner Bezirke mit den jeweiligen Unfallzahlen:
+
+- Mitte: 3593
+- Charlottenburg-Wilmersdorf: 2784
+- Friedrichshain-Kreuzberg: 2281
+- Tempelhof-Schöneberg: 2120
+- Pankow: 2096
+- Treptow-Köpenick: 1634
+- Neukölln: 1621
+- Steglitz-Zehlendorf: 1600
+- Reinickendorf: 1535
+- Spandau: 1447
+- Lichtenberg: 1269
+- Marzahn-Hellersdorf: 1097
+
+\clearpage

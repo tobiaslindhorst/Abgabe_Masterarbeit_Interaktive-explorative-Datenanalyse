@@ -1,0 +1,123 @@
+\subsection{Experiment 2 - Frage 20 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp2_q20_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 10.29 s \\
+\textbf{Frage Nr.:} & 20 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Für welche Bezirke liegt der Anteil einzelner Unfalltypen mindestens 10 Prozentpunkte über dem berlinweiten Anteil desselben Unfalltyps?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Für welche Bezirke liegt der Anteil einzelner Unfalltypen mindestens 10 Prozentpunkte über dem berlinweiten Anteil desselben Unfalltyps?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH accident_types AS (
+    SELECT
+        BEZ,
+        CASE
+            WHEN UTYP1 = 1 THEN 'Fahrunfall'
+            WHEN UTYP1 = 2 THEN 'Abbiegeunfall'
+            WHEN UTYP1 = 3 THEN 'Einbiegen/Kreuzen'
+            WHEN UTYP1 = 4 THEN 'Überschreiten'
+            WHEN UTYP1 = 5 THEN 'Ruhender Verkehr'
+            WHEN UTYP1 = 6 THEN 'Längsverkehr'
+            WHEN UTYP1 = 7 THEN 'Sonstiges'
+        END AS unfalltyp,
+        COUNT(*) AS cnt
+    FROM accidents
+    WHERE UTYP1 BETWEEN 1 AND 7
+    GROUP BY BEZ, UTYP1
+),
+bez_totals AS (
+    SELECT BEZ, SUM(cnt) AS bez_cnt
+    FROM accident_types
+    GROUP BY BEZ
+),
+berlin_totals AS (
+    SELECT SUM(cnt) AS berlin_cnt
+    FROM accident_types
+),
+bez_shares AS (
+    SELECT
+        a.BEZ,
+        a.unfalltyp,
+        1.0 * a.cnt / b.bez_cnt AS bez_share,
+        1.0 * a.cnt / t.berlin_cnt AS berlin_share
+    FROM accident_types a
+    JOIN bez_totals b ON a.BEZ = b.BEZ
+    CROSS JOIN berlin_totals t
+)
+SELECT
+    BEZ,
+    unfalltyp,
+    ROUND(100.0 * bez_share, 2) AS bezirk_anteil_prozent,
+    ROUND(100.0 * berlin_share, 2) AS berlin_anteil_prozent,
+    ROUND(100.0 * (bez_share - berlin_share), 2) AS differenz_prozentpunkte
+FROM bez_shares
+WHERE (bez_share - berlin_share) >= 0.10
+ORDER BY differenz_prozentpunkte DESC, BEZ, unfalltyp;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+
+# Filter: Bezirke, in denen der Anteil eines Unfalltyps mindestens 10 Prozentpunkte über dem berlinweiten Anteil liegt
+result = df[df['differenz_prozentpunkte'] >= 10].copy()
+
+# Sinnvolle Sortierung: größte Abweichung zuerst
+result = result.sort_values(['differenz_prozentpunkte', 'BEZ'], ascending=[False, True])
+
+# Ausgabe der relevanten Spalten
+print(result[['BEZ', 'unfalltyp', 'bezirk_anteil_prozent', 'berlin_anteil_prozent', 'differenz_prozentpunkte']].to_string(index=False))
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ja — folgende Bezirke liegen bei einzelnen Unfalltypen mindestens 10 Prozentpunkte über dem berlinweiten Anteil desselben Unfalltyps:
+
+- Bezirk 10: Einbiegen/Kreuzen (+27,00 PP), Abbiegeunfall (+22,83 PP), Längsverkehr (+17,89 PP)
+- Bezirk 4: Längsverkehr (+25,40 PP), Abbiegeunfall (+22,36 PP), Einbiegen/Kreuzen (+12,38 PP)
+- Bezirk 5: Abbiegeunfall (+23,77 PP), Längsverkehr (+23,58 PP), Einbiegen/Kreuzen (+16,71 PP)
+- Bezirk 11: Abbiegeunfall (+23,61 PP), Einbiegen/Kreuzen (+21,67 PP), Längsverkehr (+18,92 PP)
+- Bezirk 7: Abbiegeunfall (+23,13 PP), Längsverkehr (+22,15 PP), Einbiegen/Kreuzen (+16,06 PP)
+- Bezirk 2: Abbiegeunfall (+23,11 PP), Einbiegen/Kreuzen (+19,99 PP), Längsverkehr (+16,20 PP)
+- Bezirk 8: Einbiegen/Kreuzen (+22,54 PP), Abbiegeunfall (+18,81 PP), Längsverkehr (+18,81 PP), Ruhender Verkehr (+11,01 PP), Sonstiges (+10,55 PP)
+- Bezirk 3: Einbiegen/Kreuzen (+22,43 PP), Abbiegeunfall (+21,51 PP), Längsverkehr (+16,18 PP)
+- Bezirk 12: Abbiegeunfall (+22,38 PP), Einbiegen/Kreuzen (+20,49 PP), Längsverkehr (+20,25 PP)
+- Bezirk 1: Abbiegeunfall (+22,32 PP), Längsverkehr (+17,39 PP), Einbiegen/Kreuzen (+16,26 PP)
+- Bezirk 9: Abbiegeunfall (+21,84 PP), Einbiegen/Kreuzen (+20,47 PP), Längsverkehr (+19,85 PP), Fahrunfall (+10,18 PP)
+- Bezirk 6: Abbiegeunfall (+21,35 PP), Längsverkehr (+19,72 PP), Einbiegen/Kreuzen (+19,66 PP)
+
+PP = Prozentpunkte.
+
+\clearpage

@@ -1,0 +1,19 @@
+experiment;fragetyp_effektiv;n;score_mean;score_median;score_std;technik_mean;semantik_mean;analyse_mean;kontext_mean;visual_mean
+Experiment 1;Deskriptive SQL-Fragen;21;2.293;2.45;0.291;2.0;2.81;1.714;;
+Experiment 1;Folgefragen;6;2.2;2.2;0.11;2.0;3.0;1.5;2.0;
+Experiment 1;Offene EDA-Fragen;21;1.56;1.55;0.759;1.905;1.714;1.286;;
+Experiment 1;Vergleichs- und Trendfragen;42;2.345;2.4;0.37;2.0;2.905;1.952;;
+Experiment 1;Visualisierungsbezogene Folgefrage;3;0.933;0.3;1.097;2.0;1.0;0.667;0.667;0.667
+Experiment 1;Visualisierungsfragen;12;1.996;1.975;0.363;2.0;2.5;2.083;;1.5
+Experiment 2;Deskriptive SQL-Fragen;21;2.593;2.7;0.127;2.0;3.0;2.571;;
+Experiment 2;Folgefragen;6;2.217;2.3;0.313;2.0;2.833;2.333;1.667;
+Experiment 2;Offene EDA-Fragen;21;1.717;2.0;0.852;1.857;1.762;1.619;;
+Experiment 2;Vergleichs- und Trendfragen;42;2.35;2.575;0.618;2.0;2.667;2.238;;
+Experiment 2;Visualisierungsbezogene Folgefrage;3;2.2;2.2;0.0;2.0;3.0;2.0;2.0;2.0
+Experiment 2;Visualisierungsfragen;12;1.779;1.85;0.403;2.0;2.0;1.917;;1.333
+Experiment 3;Deskriptive SQL-Fragen;21;2.305;2.45;0.26;2.0;2.81;1.762;;
+Experiment 3;Folgefragen;6;2.233;2.3;0.103;2.0;3.0;1.667;2.0;
+Experiment 3;Offene EDA-Fragen;21;1.493;1.55;0.804;1.762;1.667;1.238;;
+Experiment 3;Vergleichs- und Trendfragen;42;2.326;2.4;0.394;2.0;2.857;1.952;;
+Experiment 3;Visualisierungsbezogene Folgefrage;3;2.133;2.2;0.115;2.0;2.667;2.0;2.0;2.0
+Experiment 3;Visualisierungsfragen;12;1.867;1.95;0.395;2.0;2.25;1.917;;1.417

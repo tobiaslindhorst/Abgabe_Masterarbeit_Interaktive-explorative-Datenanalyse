@@ -1,0 +1,81 @@
+\subsection{Experiment 2 - Frage 7 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q7_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 8.86 s \\
+\textbf{Frage Nr.:} & 7 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse zur jeweils unfallstärksten Stunde im Morgenfenster 7–9 Uhr und im Nachmittagsfenster 16–18 Uhr.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH hourly AS (
+  SELECT
+    CASE
+      WHEN USTUNDE BETWEEN 7 AND 9 THEN 'Morgenfenster 7–9'
+      WHEN USTUNDE BETWEEN 16 AND 18 THEN 'Nachmittagsfenster 16–18'
+    END AS fenster,
+    USTUNDE,
+    COUNT(*) AS unfaelle
+  FROM accidents
+  WHERE USTUNDE BETWEEN 7 AND 9
+     OR USTUNDE BETWEEN 16 AND 18
+  GROUP BY fenster, USTUNDE
+), ranked AS (
+  SELECT
+    fenster,
+    USTUNDE,
+    unfaelle,
+    ROW_NUMBER() OVER (PARTITION BY fenster ORDER BY unfaelle DESC, USTUNDE ASC) AS rn
+  FROM hourly
+)
+SELECT
+  fenster,
+  USTUNDE AS unfallstaerkste_stunde,
+  unfaelle,
+  CASE
+    WHEN fenster = 'Morgenfenster 7–9' THEN 'Im Morgenfenster liegt die höchste Unfallzahl in dieser Stunde; sie markiert den kritischsten Pendlerzeitpunkt am Vormittag.'
+    WHEN fenster = 'Nachmittagsfenster 16–18' THEN 'Im Nachmittagsfenster ist diese Stunde am unfallstärksten; sie deutet auf erhöhtes Risiko im Feierabend- und Rückreiseverkehr hin.'
+  END AS interpretation
+FROM ranked
+WHERE rn = 1
+ORDER BY fenster;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Im Morgenfenster 7–9 Uhr liegt die unfallstärkste Stunde bei 8 Uhr mit 1.207 Unfällen. Das spricht für den kritischsten Pendlerzeitpunkt am Vormittag.
+
+Im Nachmittagsfenster 16–18 Uhr liegt die unfallstärkste Stunde bei 16 Uhr mit 1.931 Unfällen. Das deutet auf ein erhöhtes Risiko im Feierabend- und Rückreiseverkehr hin.
+
+\clearpage

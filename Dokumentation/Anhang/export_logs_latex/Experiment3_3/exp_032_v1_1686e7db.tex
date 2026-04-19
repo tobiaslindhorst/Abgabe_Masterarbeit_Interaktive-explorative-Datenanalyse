@@ -1,0 +1,107 @@
+\subsection{Experiment 3 - Frage 32 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp3_q32_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 11.54 s \\
+\textbf{Frage Nr.:} & 32 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Visualisiere die Unfallschwere pro Bezirk als gestapeltes Balkendiagramm. Welcher Bezirk weist relativ den höchsten Anteil schwerer Unfälle auf?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Visualisiere die Unfallschwere pro Bezirk als gestapeltes Balkendiagramm. Welcher Bezirk weist relativ den höchsten Anteil schwerer Unfälle auf?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        8 & \texttt{agent\_python\_validation} & Py Valid: True \\
+        9 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        10 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH district_totals AS (
+    SELECT
+        BEZ,
+        COUNT(*) AS total_accidents,
+        SUM(CASE WHEN UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS severe_accidents,
+        SUM(CASE WHEN UKATEGORIE = 3 THEN 1 ELSE 0 END) AS slight_accidents
+    FROM accidents
+    GROUP BY BEZ
+)
+SELECT
+    BEZ,
+    total_accidents,
+    severe_accidents,
+    slight_accidents,
+    ROUND(1.0 * severe_accidents / NULLIF(total_accidents, 0), 4) AS severe_share
+FROM district_totals
+ORDER BY severe_share DESC, severe_accidents DESC;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import matplotlib.pyplot as plt
+import pandas as pd
+
+# Sicherstellen, dass nach BEZ sortiert wird
+plot_df = df.sort_values('BEZ').copy()
+
+# Bezirk mit dem höchsten relativen Anteil schwerer Unfälle
+max_row = plot_df.loc[plot_df['severe_share'].idxmax()]
+max_bez = int(max_row['BEZ'])
+max_share = float(max_row['severe_share'])
+
+# Gestapeltes Balkendiagramm
+fig, ax = plt.subplots(figsize=(10, 6))
+ax.bar(plot_df['BEZ'].astype(str), plot_df['slight_accidents'], label='Leichte Unfälle', color='#8ecae6')
+ax.bar(plot_df['BEZ'].astype(str), plot_df['severe_accidents'], bottom=plot_df['slight_accidents'], label='Schwere Unfälle', color='#d62828')
+
+ax.set_title('Unfallschwere pro Bezirk')
+ax.set_xlabel('Bezirk (BEZ)')
+ax.set_ylabel('Anzahl Unfälle')
+ax.legend()
+ax.grid(axis='y', alpha=0.3)
+
+plt.xticks(rotation=0)
+plt.tight_layout()
+
+print(f"Bezirk {max_bez} weist relativ den höchsten Anteil schwerer Unfälle auf ({max_share:.2%}).")
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Bezirk 5 weist relativ den höchsten Anteil schwerer Unfälle auf (20,87 \%).
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment3_3/images/fig_1686e7db-fc6b-4b96-bc80-f9c08b95ac77_1776418823_v1.png}
+    \caption[]{Visualisierung Experiment 3 - Frage 32 - Durchlauf 3 (Versuch 1)}
+    \label{fig:exp3_q32_run3_att1}
+\end{figure}
+
+\clearpage

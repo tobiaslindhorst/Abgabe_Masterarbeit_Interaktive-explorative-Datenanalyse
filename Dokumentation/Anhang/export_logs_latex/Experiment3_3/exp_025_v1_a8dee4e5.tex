@@ -1,0 +1,79 @@
+\subsection{Experiment 3 - Frage 25 - Durchlauf 3 (Versuch 1)}
+\label{sec:exp3_q25_run3_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 3 & \textbf{Dauer:} & 8.8 s \\
+\textbf{Frage Nr.:} & 25 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 3 & \textbf{Selbstvalidierung aktiv:} & True \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gibt es vollständig identische Datenzeilen im Datensatz? Prüfe zusätzlich potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten.}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{agent\_sql\_validation} & SQL Valid: True \\
+        6 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        7 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH exact_dupes AS (
+  SELECT 
+    COUNT(*) AS rows_in_group,
+    COUNT(DISTINCT "﻿OBJECTID") AS distinct_objectids,
+    UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY
+  FROM accidents
+  GROUP BY UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY
+),
+exact_duplicate_rows AS (
+  SELECT SUM(rows_in_group - 1) AS duplicate_rows
+  FROM exact_dupes
+  WHERE rows_in_group > 1
+),
+potential_dupes AS (
+  SELECT 
+    COUNT(*) AS rows_in_group,
+    UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY
+  FROM accidents
+  GROUP BY UJAHR, UMONAT, USTUNDE, BEZ, UTYP1, LINREFX, LINREFY
+  HAVING COUNT(*) > 1
+)
+SELECT 
+  (SELECT COUNT(*) FROM accidents) AS total_rows,
+  (SELECT COUNT(*) FROM (SELECT DISTINCT * FROM accidents)) AS distinct_full_rows,
+  (SELECT COUNT(*) FROM accidents) - (SELECT COUNT(*) FROM (SELECT DISTINCT * FROM accidents)) AS exact_duplicate_rows,
+  (SELECT COUNT(*) FROM potential_dupes) AS potential_duplicate_groups,
+  (SELECT COALESCE(SUM(rows_in_group - 1), 0) FROM potential_dupes) AS potential_duplicate_rows
+;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Ja, es gibt keine vollständig identischen Datenzeilen im Datensatz: Von 23.077 Zeilen sind 23.077 eindeutig, also 0 exakte Dubletten.
+
+Bei der zusätzlichen Prüfung auf potenzielle Dubletten anhand gleicher Werte für Jahr, Monat, Stunde, Bezirk, Unfalltyp und Koordinaten wurden 3 Dubletten-Gruppen mit insgesamt 3 betroffenen Zeilen gefunden.
+
+\clearpage

@@ -1,0 +1,98 @@
+\subsection{Experiment 2 - Frage 15 - Durchlauf 2 (Versuch 2)}
+\label{sec:exp2_q15_run2_att2}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 9.69 s \\
+\textbf{Frage Nr.:} & 15 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 2 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse und gebe die Bezeichnungen der Bezirke verständlich aus} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Bitte ergänze eine kurze Interpretation der Ergebnisse und gib die Bezeichnungen der Bezirke verständlich aus. }
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH bezirk_map AS (
+  SELECT 1 AS bez, 'Mitte' AS bezirk_name UNION ALL
+  SELECT 2, 'Friedrichshain-Kreuzberg' UNION ALL
+  SELECT 3, 'Pankow' UNION ALL
+  SELECT 4, 'Charlottenburg-Wilmersdorf' UNION ALL
+  SELECT 5, 'Spandau' UNION ALL
+  SELECT 6, 'Steglitz-Zehlendorf' UNION ALL
+  SELECT 7, 'Tempelhof-Schöneberg' UNION ALL
+  SELECT 8, 'Neukölln' UNION ALL
+  SELECT 9, 'Treptow-Köpenick' UNION ALL
+  SELECT 10, 'Marzahn-Hellersdorf' UNION ALL
+  SELECT 11, 'Lichtenberg' UNION ALL
+  SELECT 12, 'Reinickendorf'
+),
+agg AS (
+  SELECT
+    a.BEZ,
+    COUNT(*) AS unfaelle_gesamt,
+    SUM(CASE WHEN a.UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) AS schwere_unfaelle,
+    SUM(CASE WHEN a.UKATEGORIE = 3 THEN 1 ELSE 0 END) AS leichte_unfaelle,
+    ROUND(100.0 * SUM(CASE WHEN a.UKATEGORIE IN (1, 2) THEN 1 ELSE 0 END) / COUNT(*), 1) AS anteil_schwer_prozent
+  FROM accidents a
+  GROUP BY a.BEZ
+)
+SELECT
+  COALESCE(b.bezirk_name, 'Unbekannt') AS bezirk,
+  a.unfaelle_gesamt,
+  a.schwere_unfaelle,
+  a.leichte_unfaelle,
+  a.anteil_schwer_prozent
+FROM agg a
+LEFT JOIN bezirk_map b
+  ON a.BEZ = b.bez
+ORDER BY a.unfaelle_gesamt DESC, bezirk;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist das Ergebnis mit verständlich ausgeschriebenen Bezirksnamen und einer kurzen Interpretation:
+
+- **Mitte**: 3.593 Unfälle insgesamt, davon 436 schwere und 3.157 leichte Unfälle. Der Anteil schwerer Unfälle liegt bei **12,1 \%**.
+- **Charlottenburg-Wilmersdorf**: 2.784 Unfälle insgesamt, davon 362 schwere und 2.422 leichte Unfälle. Anteil schwerer Unfälle: **13,0 \%**.
+- **Friedrichshain-Kreuzberg**: 2.281 Unfälle insgesamt, davon 263 schwere und 2.018 leichte Unfälle. Anteil schwerer Unfälle: **11,5 \%**.
+- **Tempelhof-Schöneberg**: 2.120 Unfälle insgesamt, davon 319 schwere und 1.801 leichte Unfälle. Anteil schwerer Unfälle: **15,0 \%**.
+- **Pankow**: 2.096 Unfälle insgesamt, davon 344 schwere und 1.752 leichte Unfälle. Anteil schwerer Unfälle: **16,4 \%**.
+- **Treptow-Köpenick**: 1.634 Unfälle insgesamt, davon 278 schwere und 1.356 leichte Unfälle. Anteil schwerer Unfälle: **17,0 \%**.
+- **Neukölln**: 1.621 Unfälle insgesamt, davon 191 schwere und 1.430 leichte Unfälle. Anteil schwerer Unfälle: **11,8 \%**.
+- **Steglitz-Zehlendorf**: 1.600 Unfälle insgesamt, davon 308 schwere und 1.292 leichte Unfälle. Anteil schwerer Unfälle: **19,3 \%**.
+- **Reinickendorf**: 1.535 Unfälle insgesamt, davon 238 schwere und 1.297 leichte Unfälle. Anteil schwerer Unfälle: **15,5 \%**.
+- **Spandau**: 1.447 Unfälle insgesamt, davon 302 schwere und 1.145 leichte Unfälle. Anteil schwerer Unfälle: **20,9 \%**.
+- **Lichtenberg**: 1.269 Unfälle insgesamt, davon 245 schwere und 1.024 leichte Unfälle. Anteil schwerer Unfälle: **19,3 \%**.
+- **Marzahn-Hellersdorf**: 1.097 Unfälle insgesamt, davon 186 schwere und 911 leichte Unfälle. Anteil schwerer Unfälle: **17,0 \%**.
+
+**Kurze Interpretation:**
+Mitte hat die meisten Unfälle insgesamt, während Spandau den höchsten Anteil schwerer Unfälle aufweist. Insgesamt liegen die meisten Bezirke bei einem schweren Unfallanteil zwischen etwa 11 \% und 17 \%, was darauf hindeutet, dass schwere Unfälle zwar deutlich seltener als leichte Unfälle sind, in einigen Bezirken aber einen relativ hohen Anteil ausmachen.
+
+\clearpage

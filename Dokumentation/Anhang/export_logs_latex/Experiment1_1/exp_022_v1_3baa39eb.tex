@@ -1,0 +1,64 @@
+\subsection{Experiment 1 - Frage 22 - Durchlauf 1 (Versuch 1)}
+\label{sec:exp1_q22_run1_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 1 & \textbf{Dauer:} & 4.93 s \\
+\textbf{Frage Nr.:} & 22 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 1 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Gibt es Bezirke, in denen mehr als 90 \% der Unfälle Pkw-Unfälle ohne Beteiligung von Radfahrern oder Fußgängern sind?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Gibt es Bezirke, in denen mehr als 90 \% der Unfälle Pkw-Unfälle ohne Beteiligung von Radfahrern oder Fußgängern sind?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: sql\_aggregation \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH district_stats AS (
+  SELECT
+    BEZ,
+    COUNT(*) AS total_accidents,
+    SUM(CASE WHEN ISTPKW = 1 AND ISTRAD = 0 AND ISTFUSS = 0 THEN 1 ELSE 0 END) AS pkw_only_accidents
+  FROM accidents
+  GROUP BY BEZ
+)
+SELECT
+  BEZ,
+  total_accidents,
+  pkw_only_accidents,
+  ROUND(100.0 * pkw_only_accidents / NULLIF(total_accidents, 0), 2) AS pkw_only_share_percent
+FROM district_stats
+WHERE 100.0 * pkw_only_accidents / NULLIF(total_accidents, 0) > 90
+ORDER BY pkw_only_share_percent DESC;
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Keine Daten gefunden.
+
+\clearpage

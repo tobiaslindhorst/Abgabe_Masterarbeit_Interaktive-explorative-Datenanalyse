@@ -1,0 +1,44 @@
+/* frontend/style.css */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --- Code Block Styling --- */
+.code-block { 
+    background: #f4f4f4; 
+    padding: 10px; 
+    border-radius: 5px; 
+    font-family: 'Courier New', Courier, monospace; 
+    font-size: 0.85em; 
+    margin-top: 5px;
+    margin-bottom: 5px;
+    border: 1px solid #e5e7eb;
+    color: #1f2937; 
+    overflow-x: auto; 
+    white-space: pre-wrap; 
+}
+
+/* --- Dark Mode Overrides --- */
+.dark .code-block {
+    background: #1f2937; 
+    border-color: #374151;
+    color: #e5e7eb; 
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+.dark ::-webkit-scrollbar-thumb { background: #4b5563; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+
+/* Animationen */
+.fade-enter-active, .fade-leave-active {
+    transition: opacity 0.3s ease;
+}
+.fade-enter-from, .fade-leave-to {
+    opacity: 0;
+}

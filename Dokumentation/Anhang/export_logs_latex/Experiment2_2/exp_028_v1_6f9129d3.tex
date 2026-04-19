@@ -1,0 +1,246 @@
+\subsection{Experiment 2 - Frage 28 - Durchlauf 2 (Versuch 1)}
+\label{sec:exp2_q28_run2_att1}
+
+\noindent
+\begin{tabular}{@{} l l | l l @{}}
+\toprule
+\textbf{Phase:} & 2 & \textbf{Dauer:} & 20.45 s \\
+\textbf{Frage Nr.:} & 28 & \textbf{Status:} & COMPLETED \\
+\textbf{Durchlauf:} & 2 & \textbf{Selbstvalidierung aktiv:} & False \\
+\textbf{Versuch:} & 1 & & \\
+\bottomrule
+\end{tabular}
+\vspace{1em}
+
+\noindent\textbf{Originalfrage:} \textit{Erstelle eine Korrelationsmatrix für die binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln. Welche auffälligen positiven oder negativen Zusammenhänge zeigen sich?} \\[0.5em]
+\noindent\textbf{Interpretierte Frage:} \textit{Erstelle eine Korrelationsmatrix für die binären Beteiligungsmerkmale zu Rad, Pkw, Fußgängern, Kraftrad, Güterkraftfahrzeug und sonstigen Verkehrsmitteln. Welche auffälligen positiven oder negativen Zusammenhänge zeigen sich?}
+
+\subsubsection*{1. Agenten-Trace}
+\begin{longtable}{@{} l l p{10cm} @{}}
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Schritt} & \textbf{Node} & \textbf{Metadaten / Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endfoot
+        1 & \texttt{agent\_question} & - \\
+        2 & \texttt{agent\_possible} & Feasible: True \\
+        3 & \texttt{agent\_strategy} & Strategie: python\_analysis \\
+        4 & \texttt{agent\_sql\_generation} & - \\
+        5 & \texttt{tool\_sql\_execution} & SQL Valid: True \\
+        6 & \texttt{agent\_python\_generation} & Py Retry: 1 \\
+        7 & \texttt{tool\_python\_execution} & Py Valid: True \\
+        8 & \texttt{agent\_final\_response} & - \\
+\end{longtable}
+
+\subsubsection*{2. Generierte Artefakte}
+\textbf{Generiertes SQL:}
+\begin{lstlisting}[language=SQL, breaklines=true, basicstyle=\ttfamily\scriptsize]
+WITH base AS (
+  SELECT
+    CASE WHEN ISTRAD IS NULL THEN NULL ELSE CAST(ISTRAD AS INTEGER) END AS rad,
+    CASE WHEN ISTPKW IS NULL THEN NULL ELSE CAST(ISTPKW AS INTEGER) END AS pkw,
+    CASE WHEN ISTFUSS IS NULL THEN NULL ELSE CAST(ISTFUSS AS INTEGER) END AS fuss,
+    CASE WHEN ISTKRAD IS NULL THEN NULL ELSE CAST(ISTKRAD AS INTEGER) END AS krad,
+    CASE WHEN ISTGKFZ IS NULL THEN NULL ELSE CAST(ISTGKFZ AS INTEGER) END AS gkfz,
+    CASE WHEN ISTSONSTIGE IS NULL THEN NULL ELSE CAST(ISTSONSTIGE AS INTEGER) END AS sonstige
+  FROM accidents
+  WHERE ISTRAD IS NOT NULL
+    AND ISTPKW IS NOT NULL
+    AND ISTFUSS IS NOT NULL
+    AND ISTKRAD IS NOT NULL
+    AND ISTGKFZ IS NOT NULL
+    AND ISTSONSTIGE IS NOT NULL
+), stats AS (
+  SELECT
+    COUNT(*) AS n,
+    AVG(rad) AS mean_rad,
+    AVG(pkw) AS mean_pkw,
+    AVG(fuss) AS mean_fuss,
+    AVG(krad) AS mean_krad,
+    AVG(gkfz) AS mean_gkfz,
+    AVG(sonstige) AS mean_sonstige
+  FROM base
+), pairs AS (
+  SELECT 'Rad' AS var1, 'Pkw' AS var2,
+         AVG((rad - s.mean_rad) * (pkw - s.mean_pkw)) /
+         (sqrt(AVG((rad - s.mean_rad) * (rad - s.mean_rad))) * sqrt(AVG((pkw - s.mean_pkw) * (pkw - s.mean_pkw)))) AS corr
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Rad', 'Fuss',
+         AVG((rad - s.mean_rad) * (fuss - s.mean_fuss)) /
+         (sqrt(AVG((rad - s.mean_rad) * (rad - s.mean_rad))) * sqrt(AVG((fuss - s.mean_fuss) * (fuss - s.mean_fuss))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Rad', 'Krad',
+         AVG((rad - s.mean_rad) * (krad - s.mean_krad)) /
+         (sqrt(AVG((rad - s.mean_rad) * (rad - s.mean_rad))) * sqrt(AVG((krad - s.mean_krad) * (krad - s.mean_krad))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Rad', 'Gkfz',
+         AVG((rad - s.mean_rad) * (gkfz - s.mean_gkfz)) /
+         (sqrt(AVG((rad - s.mean_rad) * (rad - s.mean_rad))) * sqrt(AVG((gkfz - s.mean_gkfz) * (gkfz - s.mean_gkfz))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Rad', 'Sonstige',
+         AVG((rad - s.mean_rad) * (sonstige - s.mean_sonstige)) /
+         (sqrt(AVG((rad - s.mean_rad) * (rad - s.mean_rad))) * sqrt(AVG((sonstige - s.mean_sonstige) * (sonstige - s.mean_sonstige))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Pkw', 'Fuss',
+         AVG((pkw - s.mean_pkw) * (fuss - s.mean_fuss)) /
+         (sqrt(AVG((pkw - s.mean_pkw) * (pkw - s.mean_pkw))) * sqrt(AVG((fuss - s.mean_fuss) * (fuss - s.mean_fuss))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Pkw', 'Krad',
+         AVG((pkw - s.mean_pkw) * (krad - s.mean_krad)) /
+         (sqrt(AVG((pkw - s.mean_pkw) * (pkw - s.mean_pkw))) * sqrt(AVG((krad - s.mean_krad) * (krad - s.mean_krad))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Pkw', 'Gkfz',
+         AVG((pkw - s.mean_pkw) * (gkfz - s.mean_gkfz)) /
+         (sqrt(AVG((pkw - s.mean_pkw) * (pkw - s.mean_pkw))) * sqrt(AVG((gkfz - s.mean_gkfz) * (gkfz - s.mean_gkfz))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Pkw', 'Sonstige',
+         AVG((pkw - s.mean_pkw) * (sonstige - s.mean_sonstige)) /
+         (sqrt(AVG((pkw - s.mean_pkw) * (pkw - s.mean_pkw))) * sqrt(AVG((sonstige - s.mean_sonstige) * (sonstige - s.mean_sonstige))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Fuss', 'Krad',
+         AVG((fuss - s.mean_fuss) * (krad - s.mean_krad)) /
+         (sqrt(AVG((fuss - s.mean_fuss) * (fuss - s.mean_fuss))) * sqrt(AVG((krad - s.mean_krad) * (krad - s.mean_krad))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Fuss', 'Gkfz',
+         AVG((fuss - s.mean_fuss) * (gkfz - s.mean_gkfz)) /
+         (sqrt(AVG((fuss - s.mean_fuss) * (fuss - s.mean_fuss))) * sqrt(AVG((gkfz - s.mean_gkfz) * (gkfz - s.mean_gkfz))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Fuss', 'Sonstige',
+         AVG((fuss - s.mean_fuss) * (sonstige - s.mean_sonstige)) /
+         (sqrt(AVG((fuss - s.mean_fuss) * (fuss - s.mean_fuss))) * sqrt(AVG((sonstige - s.mean_sonstige) * (sonstige - s.mean_sonstige))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Krad', 'Gkfz',
+         AVG((krad - s.mean_krad) * (gkfz - s.mean_gkfz)) /
+         (sqrt(AVG((krad - s.mean_krad) * (krad - s.mean_krad))) * sqrt(AVG((gkfz - s.mean_gkfz) * (gkfz - s.mean_gkfz))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Krad', 'Sonstige',
+         AVG((krad - s.mean_krad) * (sonstige - s.mean_sonstige)) /
+         (sqrt(AVG((krad - s.mean_krad) * (krad - s.mean_krad))) * sqrt(AVG((sonstige - s.mean_sonstige) * (sonstige - s.mean_sonstige))))
+  FROM base CROSS JOIN stats s
+  UNION ALL
+  SELECT 'Gkfz', 'Sonstige',
+         AVG((gkfz - s.mean_gkfz) * (sonstige - s.mean_sonstige)) /
+         (sqrt(AVG((gkfz - s.mean_gkfz) * (gkfz - s.mean_gkfz))) * sqrt(AVG((sonstige - s.mean_sonstige) * (sonstige - s.mean_sonstige))))
+  FROM base CROSS JOIN stats s
+)
+SELECT var1, var2, ROUND(corr, 4) AS correlation
+FROM pairs
+ORDER BY correlation DESC, var1, var2;
+\end{lstlisting}
+\textbf{Generierter Python Code:}
+\begin{lstlisting}[language=Python, breaklines=true, basicstyle=\ttfamily\scriptsize]
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Erwartung: df enthält die Spalten 'var1', 'var2', 'correlation'
+# Wir bauen daraus eine symmetrische Korrelationsmatrix.
+
+# Alle beteiligten Merkmale aus den vorhandenen Spalten ableiten
+features = sorted(set(df['var1']).union(set(df['var2'])))
+
+# Matrix initialisieren
+corr_matrix = pd.DataFrame(index=features, columns=features, dtype=float)
+
+# Diagonale = 1.0
+for f in features:
+    corr_matrix.loc[f, f] = 1.0
+
+# Werte aus df eintragen (symmetrisch)
+for _, row in df.iterrows():
+    a, b, c = row['var1'], row['var2'], row['correlation']
+    corr_matrix.loc[a, b] = c
+    corr_matrix.loc[b, a] = c
+
+# Ausgabe der Matrix
+print("Korrelationsmatrix der binären Beteiligungsmerkmale:")
+print(corr_matrix.round(4).to_string())
+
+# Auffällige Zusammenhänge identifizieren
+pairs = df.copy()
+pairs['abs_corr'] = pairs['correlation'].abs()
+
+strong_pos = pairs.sort_values('correlation', ascending=False).head(5)
+strong_neg = pairs.sort_values('correlation', ascending=True).head(5)
+
+print("\nAuffällige positive Zusammenhänge (höchste Korrelationen):")
+if len(strong_pos) > 0:
+    print(strong_pos[['var1', 'var2', 'correlation']].to_string(index=False))
+else:
+    print("Keine Daten vorhanden.")
+
+print("\nAuffällige negative Zusammenhänge (niedrigste Korrelationen):")
+if len(strong_neg) > 0:
+    print(strong_neg[['var1', 'var2', 'correlation']].to_string(index=False))
+else:
+    print("Keine Daten vorhanden.")
+
+# Heatmap zur Visualisierung
+plt.figure(figsize=(8, 6))
+sns.heatmap(corr_matrix.astype(float), annot=True, fmt='.2f', cmap='coolwarm', vmin=-1, vmax=1, square=True)
+plt.title('Korrelationsmatrix der binären Beteiligungsmerkmale')
+plt.xlabel('Merkmal')
+plt.ylabel('Merkmal')
+plt.tight_layout()
+print(save_plot())
+\end{lstlisting}
+\subsubsection*{Resultat}
+\textbf{Antwort des Agenten:} 
+\vspace{0.5em}
+\newline
+Hier ist die Korrelationsmatrix der binären Beteiligungsmerkmale:
+
+|            | Fuss   | Gkfz   | Krad   | Pkw    | Rad    | Sonstige |
+|------------|--------|--------|--------|--------|--------|----------|
+| **Fuss**   | 1.0000 | -0.0353 | -0.1182 | -0.1397 | -0.1703 | -0.0148  |
+| **Gkfz**   | -0.0353 | 1.0000 | -0.0462 | -0.1003 | -0.0490 | -0.0306  |
+| **Krad**   | -0.1182 | -0.0462 | 1.0000 | -0.1291 | -0.2990 | -0.0877  |
+| **Pkw**    | -0.1397 | -0.1003 | -0.1291 | 1.0000 | -0.2320 | -0.3037  |
+| **Rad**    | -0.1703 | -0.0490 | -0.2990 | -0.2320 | 1.0000 | -0.1486  |
+| **Sonstige** | -0.0148 | -0.0306 | -0.0877 | -0.3037 | -0.1486 | 1.0000 |
+
+Auffällige Zusammenhänge:
+- Es gibt **keine positiven Korrelationen** zwischen den Beteiligungsmerkmalen; alle Werte liegen im negativen Bereich oder nahe bei null.
+- Die **stärksten negativen Zusammenhänge** sind:
+  - **Pkw und Sonstige**: -0.3037
+  - **Rad und Krad**: -0.2990
+  - **Rad und Pkw**: -0.2320
+- Weitere merkliche negative Zusammenhänge:
+  - **Rad und Fuss**: -0.1703
+  - **Rad und Sonstige**: -0.1486
+  - **Fuss und Pkw**: -0.1397
+
+Interpretation:
+- Die negativen Werte sind insgesamt eher **schwach bis moderat** ausgeprägt.
+- Besonders auffällig ist, dass **Rad** mit mehreren anderen Beteiligungsarten negativ korreliert, vor allem mit **Krad** und **Pkw**.
+- **Gkfz** zeigt insgesamt nur sehr geringe Zusammenhänge mit den übrigen Merkmalen.
+
+Die Grafik wurde ebenfalls generiert und zeigt diese Struktur visuell.
+
+\vspace{1em}
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.8\textwidth]{export_dateien/Experiment2_2/images/fig_6f9129d3-bf2e-4fc1-bc21-bf751bbe7f46_1776482074_v1.png}
+    \caption[]{Visualisierung Experiment 2 - Frage 28 - Durchlauf 2 (Versuch 1)}
+    \label{fig:exp2_q28_run2_att1}
+\end{figure}
+
+\clearpage

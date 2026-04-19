@@ -1,0 +1,4 @@
+experiment;n;score_mean;score_median;score_std;technik_mean;semantik_mean;analyse_mean;kontext_mean;visual_mean;dauer_mean
+Experiment 1;105;2.089;2.4;0.592;1.981;2.552;1.724;1.556;1.333;7.719
+Experiment 2;105;2.195;2.4;0.65;1.971;2.495;2.143;1.778;1.467;13.085
+Experiment 3;105;2.092;2.4;0.572;1.952;2.543;1.752;2.0;1.533;9.66
